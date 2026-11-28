@@ -11,6 +11,7 @@
 | 当前版本 | 以 `package.json` 为准：`0.1.0-dev1` |
 | 许可证 | GPL-3.0-or-later，见 `LICENSE` / `NOTICE` |
 | 插件模型 | 隔离 HTML/JS（sandbox iframe）+ `window.hcm` 能力桥 |
+| 服务端 | 固定在本仓库 `server/`（即 `HCMCL CE/server`）；不要使用父项目旧 PHP `server/` |
 | 首版平台 | Windows / macOS / Linux；Android 延后到 CE 0.2 |
 
 ```bash

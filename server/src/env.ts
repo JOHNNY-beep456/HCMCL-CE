@@ -1,5 +1,6 @@
 export interface Config {
   baseUrl: string
+  host: string
   port: number
   sessionSecret: string
   databaseUrl: string
@@ -18,6 +19,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const baseUrl = (env.CE_BASE_URL ?? 'http://127.0.0.1:8787').replace(/\/+$/, '')
   return {
     baseUrl,
+    // 宝塔等反向代理部署建议绑定 127.0.0.1；Docker 内保持 0.0.0.0。
+    host: (env.CE_HOST ?? '0.0.0.0').trim() || '0.0.0.0',
     port: number(env.CE_PORT, 8787),
     sessionSecret: env.CE_SESSION_SECRET ?? 'development-only-change-me',
     databaseUrl: env.CE_DATABASE_URL ?? './data/ce.db',
