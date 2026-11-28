@@ -12,12 +12,12 @@
 // ---------------------------------------------------------------------------
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-// NAV 用于查图标 / 标题元数据（不受可见性影响）；visibleNav 用于实际渲染哪些入口。
-import { NAV, visibleNav, type PageId } from './Sidebar'
+// 导航项来自插件注册表；visibleNav 的可见性规则已由插件贡献的 visible 决定。
+import { usePluginNav, type PageId } from './Sidebar'
 import { Avatar, Icon } from './ui'
 import { activeGameDir, useApp } from '../store'
 import { useRuntime } from '../runtime'
-import { LazyInstanceManagePage, PageFallback, renderPage } from '../pages/router'
+import { PageFallback, renderManagePage, renderPage } from '../pages/router'
 import { FileManager } from './FileManager'
 
 /** 启动器 logo 的 URL（与 TitleBar 同一份文件；理由见该处注释）。 */
@@ -92,8 +92,8 @@ export function Win10Desktop(): JSX.Element {
   const zRef = useRef(10)
   const dragRef = useRef<{ key: string; dx: number; dy: number } | null>(null)
 
-  // 导航项与侧栏共用同一份过滤规则（本地模式隐藏联网入口；联机实验性默认隐藏）。
-  const nav = useMemo(() => visibleNav(settings), [settings])
+  // 导航项与侧栏共用同一份插件贡献过滤结果。
+  const nav = usePluginNav()
 
   /* --- 强置顶外壳：进入即全屏 + 最高层级置顶 + 从系统任务栏隐藏，
          让 Windows 的任务栏与开始菜单都盖不进来；退出该模式（组件卸载）时还原， */
@@ -165,10 +165,10 @@ export function Win10Desktop(): JSX.Element {
 
   const metaOf = useCallback(
     (page: PageId): { title: string; icon: string } => {
-      const item = NAV.find((n) => n.id === page)
+      const item = nav.find((n) => n.id === page)
       return { title: t(`nav.${page}`), icon: item?.icon ?? 'cube' }
     },
-    [t]
+    [t, nav]
   )
 
   /* ---------------- 窗口操作 ---------------- */
@@ -450,14 +450,10 @@ export function Win10Desktop(): JSX.Element {
               <FileManager key={w.filePath} initialPath={w.filePath} editOnDoubleClick />
             ) : w.managingId ? (
               <Suspense fallback={<PageFallback />}>
-                <LazyInstanceManagePage
-                  versionId={w.managingId}
-                  onBack={() => closeWin(w.key)}
-                  onRename={(id) => renameManage(w.key, id)}
-                />
+                {renderManagePage(w.managingId, () => closeWin(w.key), (id) => renameManage(w.key, id))}
               </Suspense>
             ) : (
-              renderPage(w.page, openManage, null, undefined, settings.enableMultiplayer, settings.aiEnabled)
+              renderPage(w.page, openManage, null, undefined)
             )}
           </div>
         </section>

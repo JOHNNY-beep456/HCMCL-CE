@@ -1,0 +1,31 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro'
+---
+<DocsLayout title="市场 API">
+  <p>启动器只访问固定 CE 服务端端点；不接受任意 URL。所有响应为 JSON，下载为 ZIP。</p>
+  <table>
+    <thead><tr><th>方法</th><th>路径</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>GET</td><td><code>/api/v1/meta</code></td><td>市场开关、插件 API 版本</td></tr>
+      <tr><td>GET</td><td><code>/api/v1/market/plugins?query=&amp;page=</code></td><td>已发布插件列表</td></tr>
+      <tr><td>GET</td><td><code>/api/v1/market/plugins/:id</code></td><td>插件详情与已发布版本</td></tr>
+      <tr><td>GET</td><td><code>/api/v1/market/plugins/:id/versions/:version/download</code></td><td>下载并返回 <code>X-Checksum-Sha256</code></td></tr>
+      <tr><td>GET</td><td><code>/api/v1/market/updates?ids=id@version,…</code></td><td>批量检查更新</td></tr>
+      <tr><td>GET</td><td><code>/api/v1/auth/github</code></td><td>GitHub OAuth 登录</td></tr>
+      <tr><td>GET</td><td><code>/api/v1/me</code></td><td>当前开发者</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/developer/plugins</code></td><td>创建/更新插件草稿</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/developer/plugins/:id/versions</code></td><td>multipart 上传 <code>.hcmplug</code></td></tr>
+      <tr><td>POST</td><td><code>/api/v1/developer/plugins/:id/versions/:version/submit</code></td><td>提交审核</td></tr>
+      <tr><td>GET</td><td><code>/api/v1/admin/reviews</code></td><td>待审核队列（管理员）</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/admin/reviews/:id</code></td><td>通过 / 拒绝</td></tr>
+      <tr><td>POST</td><td><code>/api/v1/admin/plugins/:id/takedown</code></td><td>下架</td></tr>
+    </tbody>
+  </table>
+
+  <h2>错误</h2>
+  <p>失败返回 <code is:raw>{ "error": "可读原因" }</code>，HTTP 状态码表示类别（400/401/403/404/409/502）。</p>
+
+  <h2>启动器行为</h2>
+  <p>下载后启动器重新计算 SHA-256，与详情中的版本哈希比对；不一致即删除临时包并拒绝安装。
+  manifest 的 id/version 必须与请求一致。</p>
+</DocsLayout>

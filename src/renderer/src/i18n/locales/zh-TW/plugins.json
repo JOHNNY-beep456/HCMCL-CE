@@ -1,0 +1,21 @@
+{
+  "plugins.manager.title": "外掛",
+  "plugins.manager.subtitle": "內建功能與市集外掛都在這裡管理；停用外掛會移除其頁面與設定項。",
+  "plugins.manager.installLocal": "安裝本機外掛",
+  "plugins.manager.loading": "正在讀取外掛註冊表…",
+  "plugins.manager.builtin": "內建外掛",
+  "plugins.manager.protected": "受保護",
+  "plugins.manager.builtinTag": "內建",
+  "plugins.manager.installed": "已安裝的外部外掛",
+  "plugins.manager.empty": "尚未安裝外部外掛。可從市集或本機 .hcmplug 檔案安裝。",
+  "plugins.manager.sourceMarket": "市集",
+  "plugins.manager.sourceFile": "本機檔案",
+  "plugins.manager.permissions": "權限",
+  "plugins.manager.none": "無",
+  "plugins.manager.disable": "停用",
+  "plugins.manager.enable": "啟用",
+  "plugins.manager.remove": "解除安裝",
+  "plugins.manager.confirmRemove": "確定解除安裝外掛「{name}」？外掛私有資料會保留。",
+  "plugins.manager.dataHint": "外掛資料保存在應用程式資料目錄的 plugins/data 下；解除安裝時預設保留，可手動清理。",
+  "plugins.manager.localHint": "本機模式下外掛市集不可用，但仍可安裝本機 .hcmplug 檔案。"
+}

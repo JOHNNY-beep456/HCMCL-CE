@@ -3,6 +3,39 @@
 // ---------------------------------------------------------------------------
 
 import type { DisplayVersionType } from './version-type'
+import type { PluginManifest } from '@hcmcl/plugin-manifest'
+
+/** 已安装插件（内置插件由渲染层注册表补充，不来自 Rust 注册表）。 */
+export interface InstalledPlugin {
+  id: string
+  version: string
+  enabled: boolean
+  installedAt: number
+  source: 'file' | 'market' | string
+  protected?: boolean
+  manifest: PluginManifest
+  /** builtin 表示随安装包编译；market 表示外部插件。 */
+  kind?: 'builtin' | 'market'
+}
+
+/** 市场列表项。 */
+export interface PluginMarketItem {
+  id: string
+  name: string
+  summary: string
+  version: string
+  license: string
+  tags?: string[]
+  downloads?: number
+}
+
+/** 市场详情。 */
+export interface PluginMarketDetail extends PluginMarketItem {
+  description?: string
+  repository?: string
+  latestVersion?: string
+  versions: Array<{ version: string; sha256: string; size: number; download: string }>
+}
 
 export interface MinecraftAccount {
   /** Player UUID (undashed) */
@@ -1934,6 +1967,22 @@ export interface LauncherApi {
     modrinthInstances: () => Promise<ModrinthInstance[]>
     /** 导入选中的 Modrinth 实例；内容复制到隔离实例目录，不修改来源。 */
     importModrinth: (ids: string[], dirId?: string) => Promise<ModrinthImportResult>
+  }
+  /** 插件管理；外部插件只通过受控能力桥调用宿主，不暴露通用 invoke。 */
+  plugins: {
+    list: () => Promise<InstalledPlugin[]>
+    read: (id: string) => Promise<InstalledPlugin>
+    installFile: (path: string) => Promise<InstalledPlugin>
+    installMarket: (id: string, version?: string) => Promise<InstalledPlugin>
+    remove: (id: string, keepData?: boolean) => Promise<{ removed: string; keptData: boolean }>
+    setEnabled: (id: string, enabled: boolean) => Promise<InstalledPlugin>
+    storeGet: (id: string, key: string) => Promise<unknown>
+    storeSet: (id: string, key: string, value: unknown) => Promise<null>
+    storeRemove: (id: string, key: string) => Promise<null>
+    marketList: (query?: string, page?: number) => Promise<{ plugins: PluginMarketItem[]; page?: number; total?: number }>
+    marketDetail: (id: string) => Promise<PluginMarketDetail>
+    marketUpdates: () => Promise<Array<{ id: string; current: string; latest: string }>>
+    onChanged: (callback: (payload: { kind: string; id?: string; plugin?: unknown }) => void) => () => void
   }
   installed: {
     list: () => Promise<InstalledVersion[]>

@@ -1,0 +1,24 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro'
+---
+<DocsLayout title="沙箱与资源协议">
+  <h2>iframe</h2>
+  <p>插件页面由 <code>hcmplug://&lt;id&gt;/...</code>（Windows 为 <code>http://hcmplug.localhost/&lt;id&gt;/...</code>）
+  提供，固定 <code>sandbox="allow-scripts"</code>：无 same-origin、弹窗、顶层导航、表单与下载。</p>
+
+  <h2>CSP</h2>
+  <p>响应头默认 <code>default-src 'none'</code>，只允许内联脚本/样式与自身资源；
+  <code>connect-src</code> 仅放行 manifest 声明的 HTTPS 源，未声明时完全断网。</p>
+
+  <h2>消息协议</h2>
+  <p>插件 → 宿主：<code>ready</code>、<code>call</code>、<code>log</code>、<code>navigate</code>。
+  宿主 → 插件：<code>init</code>、<code>update</code>、<code>result</code>、<code>event</code>、<code>dispose</code>。
+  宿主校验消息来源、帧代际、请求 ID、单条大小与调用频率。</p>
+
+  <h2>存储</h2>
+  <p>插件私有 JSON 位于应用数据目录 <code>plugins/data/&lt;id&gt;.json</code>，单插件上限 512 KiB。
+  秘密需要 <code>storage:secret</code> 并进入系统 keyring。</p>
+
+  <h2>边界</h2>
+  <p>沙箱与权限只降低风险，不证明插件无害。插件不得尝试绕过 CSP、访问其它插件数据或诱导用户关闭安全设置。</p>
+</DocsLayout>

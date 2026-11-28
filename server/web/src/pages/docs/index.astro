@@ -1,0 +1,29 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro'
+---
+<DocsLayout title="插件开发概览">
+  <p>HCMCL CE 的插件是运行在隔离 iframe 中的 HTML/JS 包。启动器只向内核暴露有限能力，插件通过
+  <code>window.hcm</code> 调用，并按 manifest 权限逐项授权。</p>
+
+  <h2>最小工作流</h2>
+  <pre is:raw><code>npx @hcmcl/plugin-cli init hello
+cd hello
+npx @hcmcl/plugin-cli validate
+npx @hcmcl/plugin-cli pack
+# 启动器 → 插件 → 安装本地插件 → 选择 hello.hcmplug</code></pre>
+
+  <h2>插件包结构</h2>
+  <pre is:raw><code>plugin.json
+dist/index.html
+locales/zh-CN.json   (可选)
+README.md
+LICENSE</code></pre>
+
+  <h2>内核与插件边界</h2>
+  <p>下载、启动、存储、插件宿主与恢复页面属于内核；导航、页面、设置分区、命令与主题由插件贡献。
+  内置功能（账号、实例、资源、下载、设置、联机、AI 等）同样是内置插件，可停用或替换。</p>
+
+  <h2>安全边界</h2>
+  <p>插件 iframe 没有 <code>allow-same-origin</code>、弹窗、顶层导航或表单提交。CSP 默认断网，
+  只放行 manifest 声明的 HTTPS 源。插件无法读取 <code>window.api</code>、Node、Tauri 或其它插件数据。</p>
+</DocsLayout>

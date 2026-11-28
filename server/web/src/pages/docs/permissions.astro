@@ -1,0 +1,33 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro'
+---
+<DocsLayout title="权限">
+  <p>权限必须写入 manifest 的 <code>permissions</code>，并在安装/启用时由用户确认。未声明调用会被宿主拒绝并记录。</p>
+  <table>
+    <thead><tr><th>权限</th><th>能力</th><th>风险</th></tr></thead>
+    <tbody>
+      <tr><td><code>accounts:read</code></td><td>账号名称、皮肤（不含令牌）</td><td>中</td></tr>
+      <tr><td><code>accounts:write</code></td><td>添加、删除、切换账号</td><td>高</td></tr>
+      <tr><td><code>versions:read</code></td><td>已安装版本列表</td><td>低</td></tr>
+      <tr><td><code>versions:install</code></td><td>下载安装游戏版本</td><td>高</td></tr>
+      <tr><td><code>versions:launch</code></td><td>启动/停止游戏</td><td>高</td></tr>
+      <tr><td><code>instances:manage</code></td><td>实例、模组、存档管理</td><td>高</td></tr>
+      <tr><td><code>resources:search</code></td><td>Modrinth 搜索</td><td>低</td></tr>
+      <tr><td><code>modpack:import</code> / <code>modpack:export</code></td><td>整合包导入导出</td><td>高</td></tr>
+      <tr><td><code>files:gameDir</code> / <code>files:pick</code></td><td>游戏目录 / 文件选择器</td><td>高</td></tr>
+      <tr><td><code>storage:own</code></td><td>插件私有 JSON（512 KiB）</td><td>低</td></tr>
+      <tr><td><code>storage:secret</code></td><td>系统密钥存储</td><td>高</td></tr>
+      <tr><td><code>net:origins:https://…</code></td><td>仅声明的 HTTPS 源</td><td>中</td></tr>
+      <tr><td><code>ui:toast</code> / <code>ui:openExternal</code></td><td>提示 / 打开 HTTPS 链接</td><td>低</td></tr>
+      <tr><td><code>system:read</code></td><td>平台、内存、启动器版本</td><td>低</td></tr>
+    </tbody>
+  </table>
+
+  <h2>高风险权限</h2>
+  <p><code>accounts:write</code>、<code>versions:install</code>、<code>versions:launch</code>、
+  <code>instances:manage</code>、<code>modpack:*</code>、<code>files:*</code>、<code>storage:secret</code>
+  必须逐项勾选，默认不授权。更新新增权限时，启动器会重新弹出确认。</p>
+
+  <h2>网络</h2>
+  <p>v1 不提供宿主 HTTP 代理。插件只能在 iframe 内直接请求 manifest 声明的 HTTPS 源，CSP 会阻断其它地址。</p>
+</DocsLayout>

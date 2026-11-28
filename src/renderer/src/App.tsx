@@ -22,13 +22,16 @@ import { AiToolPrompt } from './components/AiToolPrompt'
 import { Win10Desktop } from './components/Win10Desktop'
 import { FileManager } from './components/FileManager'
 import { Button, Icon, Markdown, ProgressBar } from './components/ui'
-import { renderPage, LazyInstanceManagePage, PageFallback, type ResourcePreset } from './pages/router'
+import { renderPage, renderManagePage, PageFallback } from './pages/router'
+import type { ResourcePreset } from './pages/router'
+import { PluginProvider, usePlugins } from './plugins/provider'
 import { bakeBlobTextures, clearBlobTextures } from './blob-texture'
 import { markBootReady } from './startup'
 
 function Shell(): JSX.Element {
   const { settings, ready, t, reloadAccounts, reloadSettings, securityAlert, clearSecurityAlert, fileManagerPath, closeFileManager, launcherUpdateNotice, dismissLauncherUpdateNotice, needAgreement, announcements, dismissAnnouncements, navRequest } = useApp()
   const { launchReport, analyzingReport, dismissLaunchReport } = useRuntime()
+  const { defaultPageId, pages } = usePlugins()
   const [page, setPage] = useState<PageId>('home')
   const [managingId, setManagingId] = useState<string | null>(null)
   const [tokenExpiredError, setTokenExpiredError] = useState<string | null>(null)
@@ -54,6 +57,12 @@ function Shell(): JSX.Element {
   useEffect(() => {
     if (ready) markBootReady()
   }, [ready])
+
+  // 页面由插件贡献；插件被禁用或默认页变化时回落到当前默认页。
+  useEffect(() => {
+    if (page === '_plugins' || page === '_safe-mode') return
+    if (!pages.some((item) => item.id === page)) setPage(defaultPageId)
+  }, [page, pages, defaultPageId])
 
   const navigate = (p: PageId): void => {
     setManagingId(null)
@@ -274,16 +283,11 @@ function Shell(): JSX.Element {
                   >
                     <div className="h-full">
                       {managingId ? (
-                        // 实例管理整页同样是懒加载（不经过 renderPage），边界与页面共用一份占位。
                         <Suspense fallback={<PageFallback />}>
-                          <LazyInstanceManagePage
-                            versionId={managingId}
-                            onBack={() => setManagingId(null)}
-                            onRename={setManagingId}
-                          />
+                          {renderManagePage(managingId, () => setManagingId(null), setManagingId)}
                         </Suspense>
                       ) : (
-                        renderPage(page, setManagingId, resourcePreset, navigate, settings.enableMultiplayer, settings.aiEnabled)
+                        renderPage(page, setManagingId, resourcePreset, navigate)
                       )}
                     </div>
                   </motion.div>
@@ -571,7 +575,9 @@ export default function App(): JSX.Element {
   return (
     <AppProvider>
       <RuntimeProvider>
-        <Shell />
+        <PluginProvider>
+          <Shell />
+        </PluginProvider>
       </RuntimeProvider>
     </AppProvider>
   )

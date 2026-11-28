@@ -1,0 +1,21 @@
+{
+  "plugins.manager.title": "Plugins",
+  "plugins.manager.subtitle": "Built-in features and marketplace plugins are managed here. Disabling a plugin removes its pages and settings.",
+  "plugins.manager.installLocal": "Install local plugin",
+  "plugins.manager.loading": "Reading plugin registry…",
+  "plugins.manager.builtin": "Built-in plugins",
+  "plugins.manager.protected": "Protected",
+  "plugins.manager.builtinTag": "Built-in",
+  "plugins.manager.installed": "Installed external plugins",
+  "plugins.manager.empty": "No external plugins installed yet. Install from the marketplace or a local .hcmplug file.",
+  "plugins.manager.sourceMarket": "Marketplace",
+  "plugins.manager.sourceFile": "Local file",
+  "plugins.manager.permissions": "Permissions",
+  "plugins.manager.none": "None",
+  "plugins.manager.disable": "Disable",
+  "plugins.manager.enable": "Enable",
+  "plugins.manager.remove": "Uninstall",
+  "plugins.manager.confirmRemove": "Uninstall plugin “{name}”? Plugin data will be kept.",
+  "plugins.manager.dataHint": "Plugin data is stored under plugins/data in the app data directory and kept on uninstall unless removed manually.",
+  "plugins.manager.localHint": "The marketplace is unavailable in local mode, but local .hcmplug files can still be installed."
+}

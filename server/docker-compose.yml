@@ -1,0 +1,15 @@
+services:
+  ce-server:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    ports:
+      - "8787:8787"
+    env_file:
+      - .env
+    environment:
+      CE_DATABASE_URL: /app/server/data/ce.db
+      CE_ARTIFACT_DIR: /app/server/data/artifacts
+    volumes:
+      - ./data:/app/server/data
+    restart: unless-stopped

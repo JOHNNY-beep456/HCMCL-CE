@@ -1,0 +1,29 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro'
+---
+<DocsLayout title="发布与审核">
+  <h2>发布流程</h2>
+  <ol>
+    <li>使用 GitHub 登录 <a href="/developers">开发者后台</a>。</li>
+    <li>创建插件：填写反域名 id、名称、许可证、仓库与简介。</li>
+    <li>上传 <code>.hcmplug</code>（CLI <code>pack</code> 生成）。</li>
+    <li>提交审核；服务端校验 manifest、ZIP 安全、大小、入口与哈希。</li>
+    <li>管理员审核通过后，启动器市场可见。</li>
+  </ol>
+
+  <h2>审核标准</h2>
+  <ul>
+    <li>许可证为 OSI 认可协议，仓库可访问；禁止 DRM、闭源二进制与付费墙。</li>
+    <li>权限最小化；不得申请与功能无关的高风险权限。</li>
+    <li>不得包含恶意代码、凭据窃取、绕过沙箱或远程加载未声明脚本。</li>
+    <li>README 说明功能、权限与数据使用。</li>
+    <li>不得冒充官方插件或其它作者。</li>
+  </ul>
+
+  <h2>版本与更新</h2>
+  <p>插件 id 发布后不可更改；版本使用 semver。更新若新增权限，启动器会重新要求确认。
+  服务端保留旧版本以便回滚，管理员可下架违规插件。</p>
+
+  <h2>举报与下架</h2>
+  <p>发现恶意或侵权插件请通过仓库 Issue 举报。管理员可下架插件并保留审计日志。</p>
+</DocsLayout>

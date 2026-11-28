@@ -6,6 +6,11 @@
   "author": "Hunger Cat",
   "homepage": "https://github.com/JOHNNY-beep456/HCMCL-CE",
   "license": "GPL-3.0-or-later",
+  "workspaces": [
+    "packages/*",
+    "server",
+    "server/web"
+  ],
   "scripts": {
     "dev": "tauri dev",
     "tauri": "tauri",
@@ -19,6 +24,11 @@
     "android:build:arm64": "node scripts/prepare-tauri-android.mjs && node scripts/prepare-android-runtime.mjs arm64 && node scripts/build-android-boot.mjs && tauri android build --target aarch64 --apk",
     "android:build:x86": "node scripts/prepare-tauri-android.mjs && node scripts/prepare-android-runtime.mjs x86 && node scripts/build-android-boot.mjs && tauri android build --target i686 --apk",
     "typecheck": "tsc --noEmit -p tsconfig.web.json",
+    "typecheck:packages": "npm run typecheck --workspaces --if-present",
+    "build:packages": "npm run build --workspaces --if-present",
+    "build:server": "npm run build --workspace @hcmcl/plugin-manifest && npm run build --workspace @hcmcl/ce-server && npm run build --workspace @hcmcl/ce-web",
+    "dev:server": "npm run dev --workspace @hcmcl/ce-server",
+    "dev:web": "npm run dev --workspace @hcmcl/ce-web",
     "test:lifecycle": "node scripts/test-window-lifecycle.mjs",
     "test:rows": "node scripts/test-custom-rows.mjs",
     "test:i18n": "node scripts/test-i18n.mjs",
@@ -26,6 +36,8 @@
     "fix:integrity:all": "node scripts/fix-artifact-integrity.mjs --project"
   },
   "devDependencies": {
+    "@hcmcl/plugin-manifest": "0.1.0-dev1",
+    "@hcmcl/plugin-sdk": "0.1.0-dev1",
     "@tailwindcss/vite": "^4.0.0",
     "@tauri-apps/api": "^2.12.4",
     "@tauri-apps/cli": "^2.12.4",
@@ -43,5 +55,10 @@
     "tailwindcss": "^4.0.0",
     "typescript": "^5.6.3",
     "vite": "^5.4.11"
+  },
+  "allowScripts": {
+    "esbuild": true,
+    "better-sqlite3@13.2.0": true,
+    "sharp@0.34.5": true
   }
 }

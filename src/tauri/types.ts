@@ -13,6 +13,8 @@ export const launcherCallChannels = [
   'accounts:addOffline', 'accounts:importPreview', 'accounts:importCommit', 'accounts:importCancel',
   'accounts:addYggdrasil', 'accounts:addYggdrasilProfiles', 'yggdrasil:skin',
   'versions:list', 'versions:get', 'versions:createVanilla', 'versions:scanExternal', 'versions:importExternal',
+  'plugins:list', 'plugins:read', 'plugins:installFile', 'plugins:installMarket', 'plugins:remove', 'plugins:setEnabled',
+  'plugins:storeGet', 'plugins:storeSet', 'plugins:storeRemove', 'plugins:marketList', 'plugins:marketDetail', 'plugins:marketUpdates',
   'launcher:sources', 'launcher:scanOfficial', 'launcher:modrinthInstances', 'launcher:importModrinth',
   'installed:list', 'installed:listAll', 'installed:addServer',
   'versionDirs:list', 'versionDirs:add', 'versionDirs:update', 'versionDirs:remove', 'versionDirs:select',
@@ -83,12 +85,13 @@ export interface LauncherEventMap {
   'mp:hudState': MpHudState
   'mp:danmaku': MpDanmaku
   'music:lyricsState': NeteaseLyricsState
+  'plugins:changed': { kind: string; id?: string; plugin?: unknown }
 }
 export const launcherEventChannels = [
   'debug:log', 'auth:status', 'forge:log', 'resources:updated', 'resources:update-checked', 'download:progress',
   'manage:mods-updated', 'launch:event', 'homepage:nav-blocked', 'devmode:changed', 'modpack:progress', 'update:progress',
   'ai:toolRequest', 'ai:hudState', 'ai:ballExpanded', 'ai:voiceToggle', 'ai:voiceState', 'ai:launchRequest',
-  'mp:miniState', 'mp:lobbyChanged', 'mp:chat', 'mp:hudState', 'mp:danmaku', 'music:lyricsState'
+  'mp:miniState', 'mp:lobbyChanged', 'mp:chat', 'mp:hudState', 'mp:danmaku', 'music:lyricsState', 'plugins:changed'
 ] as const satisfies readonly (keyof LauncherEventMap)[]
 export type LauncherEventChannel = keyof LauncherEventMap
 export interface LauncherEventEnvelope { channel: LauncherEventChannel; payload: unknown }

@@ -1,0 +1,28 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro'
+---
+<DocsLayout title="常见问题">
+  <h2>插件能看到我的账号令牌吗？</h2>
+  <p>不能。宿主只向 <code>accounts:read</code> 返回名称、皮肤与站点名，绝不返回访问/刷新令牌。</p>
+
+  <h2>为什么插件安装后没有入口？</h2>
+  <p>检查 manifest 的 <code>contributes.pages</code>、<code>order</code> 与页面是否被禁用；
+  外部插件默认启用，但拒绝权限确认后会被禁用。</p>
+
+  <h2>能加载远程脚本吗？</h2>
+  <p>不能。CSP 只允许包内资源与 manifest 声明的 HTTPS 数据源；远程脚本会被拦截。</p>
+
+  <h2>能在插件里使用 Node 吗？</h2>
+  <p>不能。插件运行在无 same-origin 的 iframe 中，没有 Node、Tauri 或 <code>window.api</code>。</p>
+
+  <h2>为什么市场安装失败？</h2>
+  <p>常见原因：服务端不可达、SHA-256 不一致、插件已安装、权限包损坏或未通过审核。
+  启动器会显示具体错误。</p>
+
+  <h2>如何卸载并清理数据？</h2>
+  <p>插件管理器可卸载插件；默认保留 <code>plugins/data/&lt;id&gt;.json</code>，可手动删除。
+  卸载不会回滚游戏版本或实例内容。</p>
+
+  <h2>Android 支持吗？</h2>
+  <p>CE 0.1 只交付 Windows / macOS / Linux；Android 保持同一插件契约，延后到 0.2。</p>
+</DocsLayout>

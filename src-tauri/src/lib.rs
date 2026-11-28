@@ -21,6 +21,7 @@ mod downloads;
 mod external_versions;
 mod instance_servers;
 mod launcher_sources;
+mod plugins;
 mod manage_open_dir;
 mod resource_updates;
 mod wallpaper;
@@ -455,6 +456,8 @@ async fn launcher_call_inner(
         return runtime::launch_request(&args[0], &settings, account.as_ref(), &app, request).await;
     }
     if let Some(value) = resource_updates::call(&app, &channel, &args, &settings).await? { return Ok(value); }
+    // 插件管理不依赖游戏目录，先于 operation_game_dir 分发。
+    if let Some(value) = plugins::call(&app, &channel, &args, &settings).await? { return Ok(value); }
     let game_dir = operation_game_dir(&channel, &args, &settings)?;
     // 其他启动器导入先于外部目录扫描：官方启动器内部登记可信目录后复用同一扫描流程。
     if let Some(value) = launcher_sources::call(&app, &channel, &args, &settings, &game_dir).await? { return Ok(value); }
@@ -583,6 +586,7 @@ pub fn run() {
         .plugin(hardware_accel::init())
         .plugin(homepage::plugin())
         .register_asynchronous_uri_scheme_protocol("hc-homepage", homepage::protocol_response)
+        .register_asynchronous_uri_scheme_protocol("hcmplug", plugins::protocol_response)
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(mobile_security::init())
@@ -598,6 +602,7 @@ pub fn run() {
             }
             debug::init(app);
             devmode::init(app.handle());
+            plugins::init(app.handle());
             ai_hud::init(app.handle());
             ai_hud_window::init(app.handle());
             ai_ball::init(app.handle());
@@ -829,9 +834,9 @@ mod tests {
 
     #[test]
     fn channels_are_exact_and_separated() {
-        // types.ts 全量 225 = 公开 222 + 3 个内部通道（ai:voiceState / mp:hudState / mp:miniDrag）。
-        assert_eq!(CALL_CHANNELS.len(), 225);
-        assert_eq!(CALL_CHANNELS.iter().filter(|channel| !["ai:voiceState", "mp:hudState", "mp:miniDrag"].contains(channel)).count(), 222);
+        // CE：types.ts 全量 237 = 公开 234 + 3 个内部通道（ai:voiceState / mp:hudState / mp:miniDrag）。
+        assert_eq!(CALL_CHANNELS.len(), 237);
+        assert_eq!(CALL_CHANNELS.iter().filter(|channel| !["ai:voiceState", "mp:hudState", "mp:miniDrag"].contains(channel)).count(), 234);
         assert_eq!(SEND_CHANNELS.len(), 2);
         assert!(validate_request("settings:get", &[], CALL_CHANNELS).is_ok());
         assert!(validate_request("arbitrary:exec", &[], CALL_CHANNELS).is_err());

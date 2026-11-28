@@ -1,0 +1,69 @@
+:root {
+  color-scheme: dark;
+  --bg: #07090f;
+  --panel: rgba(255, 255, 255, 0.055);
+  --border: rgba(255, 255, 255, 0.12);
+  --text: #f2f4f8;
+  --muted: #9aa4b2;
+  --accent: #6ea8ff;
+  --danger: #ff6b5e;
+  font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: radial-gradient(1200px 800px at 20% -10%, #18243a 0%, var(--bg) 55%);
+  color: var(--text); min-height: 100vh;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.site-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  padding: 18px 32px; border-bottom: 1px solid var(--border); position: sticky; top: 0;
+  backdrop-filter: blur(18px); background: rgba(7, 9, 15, 0.72); z-index: 10; flex-wrap: wrap;
+}
+.brand { font-size: 20px; font-weight: 800; color: var(--text); letter-spacing: .5px; }
+.brand span { color: var(--accent); }
+.site-header nav { display: flex; gap: 20px; flex-wrap: wrap; }
+.site-header nav a { color: var(--muted); font-size: 14px; }
+.site-main { max-width: 1080px; margin: 0 auto; padding: 48px 24px 80px; }
+.site-footer {
+  display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 24px 32px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px;
+}
+.hero { padding: 56px 0 32px; }
+.hero h1 { font-size: clamp(38px, 7vw, 72px); line-height: 1.02; margin: 0 0 18px; letter-spacing: -1.5px; }
+.hero p { color: var(--muted); font-size: 18px; max-width: 720px; line-height: 1.7; }
+.actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text);
+  padding: 11px 18px; border-radius: 12px; font-size: 14px; cursor: pointer;
+}
+.btn.primary { background: var(--accent); color: #04101f; border-color: transparent; font-weight: 700; }
+.btn.danger { color: var(--danger); border-color: rgba(255, 107, 94, 0.4); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 36px; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 20px; }
+.card h3 { margin: 0 0 8px; font-size: 17px; }
+.card p { margin: 0; color: var(--muted); line-height: 1.65; font-size: 14px; }
+.section-title { margin: 56px 0 8px; font-size: 26px; letter-spacing: -0.5px; }
+.muted { color: var(--muted); }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.spread { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+input, textarea, select {
+  width: 100%; background: rgba(0,0,0,.3); color: var(--text); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px;
+}
+textarea { min-height: 120px; resize: vertical; }
+label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 999px; background: rgba(110,168,255,.14); color: var(--accent); font-size: 12px; }
+.error { color: var(--danger); font-size: 13px; white-space: pre-wrap; }
+.docs-layout { display: grid; grid-template-columns: 220px 1fr; gap: 32px; }
+.docs-nav { position: sticky; top: 92px; align-self: start; display: flex; flex-direction: column; gap: 10px; }
+.docs-nav a { color: var(--muted); font-size: 14px; }
+.docs-content h2 { margin-top: 36px; }
+.docs-content pre { background: rgba(0,0,0,.35); border: 1px solid var(--border); border-radius: 12px; padding: 16px; overflow: auto; }
+.docs-content code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
+.docs-content table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.docs-content th, .docs-content td { border-bottom: 1px solid var(--border); padding: 10px; text-align: left; }
+@media (max-width: 760px) { .docs-layout { grid-template-columns: 1fr; } .docs-nav { position: static; flex-direction: row; flex-wrap: wrap; } }

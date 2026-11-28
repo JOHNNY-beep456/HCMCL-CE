@@ -1,0 +1,76 @@
+---
+import Base from '../../layouts/Base.astro'
+---
+<Base title="插件市场">
+  <section class="hero" style="padding-bottom: 8px">
+    <h1 style="font-size: clamp(30px, 5vw, 48px)">插件市场</h1>
+    <p>浏览已审核的社区插件。安装请在启动器内打开「插件 → 插件市场」，或在插件详情中复制安装命令。</p>
+  </section>
+  <div class="row" style="margin: 20px 0">
+    <input id="query" placeholder="搜索插件、标签或作者" style="max-width: 420px" />
+    <button class="btn" id="search">搜索</button>
+  </div>
+  <div id="list" class="grid"></div>
+  <p id="status" class="muted"></p>
+
+  <script>
+    const list = document.getElementById('list')
+    const status = document.getElementById('status')
+    const query = document.getElementById('query')
+
+    async function load(search) {
+      status.textContent = '正在读取市场…'
+      list.innerHTML = ''
+      try {
+        const response = await fetch(`/api/v1/market/plugins?query=${encodeURIComponent(search || '')}`)
+        const data = await response.json()
+        const plugins = data.plugins || []
+        status.textContent = plugins.length ? `共 ${data.total ?? plugins.length} 个插件` : '没有找到插件。'
+        for (const plugin of plugins) list.appendChild(card(plugin))
+      } catch (error) {
+        status.textContent = `读取失败：${error}`
+      }
+    }
+
+    function card(plugin) {
+      const article = document.createElement('article')
+      article.className = 'card stack'
+      article.innerHTML = `
+        <div class="spread">
+          <div><h3>${escapeHtml(plugin.name)}</h3><p class="muted">${escapeHtml(plugin.id)} · ${escapeHtml(plugin.version)}</p></div>
+          <span class="tag">${escapeHtml(plugin.license)}</span>
+        </div>
+        <p>${escapeHtml(plugin.summary || '')}</p>
+        <div class="row"><button class="btn" data-id="${escapeHtml(plugin.id)}">详情</button></div>
+        <div class="detail"></div>`
+      article.querySelector('button').addEventListener('click', () => detail(plugin.id, article.querySelector('.detail')))
+      return article
+    }
+
+    async function detail(id, container) {
+      container.innerHTML = '<p class="muted">正在读取…</p>'
+      try {
+        const response = await fetch(`/api/v1/market/plugins/${encodeURIComponent(id)}`)
+        const plugin = await response.json()
+        if (!response.ok) throw new Error(plugin.error || '读取失败')
+        container.innerHTML = `
+          <p>${escapeHtml(plugin.description || plugin.summary || '')}</p>
+          <p class="muted">作者：${escapeHtml(plugin.author?.login || '未知')} · 仓库：${plugin.repository ? `<a href="${escapeHtml(plugin.repository)}">${escapeHtml(plugin.repository)}</a>` : '未填写'}</p>
+          <table><thead><tr><th>版本</th><th>SHA-256</th><th>大小</th></tr></thead><tbody>
+          ${plugin.versions.map((version) => `<tr><td>${escapeHtml(version.version)}</td><td><code>${escapeHtml(version.sha256.slice(0, 16))}…</code></td><td>${Math.round(version.size / 1024)} KiB</td></tr>`).join('')}
+          </tbody></table>
+          <p class="muted">在启动器「插件 → 插件市场」中搜索 ${escapeHtml(plugin.name)} 即可安装。</p>`
+      } catch (error) {
+        container.innerHTML = `<p class="error">${escapeHtml(String(error))}</p>`
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]))
+    }
+
+    document.getElementById('search').addEventListener('click', () => load(query.value))
+    query.addEventListener('keydown', (event) => { if (event.key === 'Enter') load(query.value) })
+    load('')
+  </script>
+</Base>

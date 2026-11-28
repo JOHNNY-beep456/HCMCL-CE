@@ -23,7 +23,7 @@
       "backgroundColor": "#04060f"
     }],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data: blob: https:; font-src 'self' data:; connect-src ipc: http://ipc.localhost https: http://localhost:1420 ws://localhost:1420; media-src 'self' blob: data: https:; frame-src 'self' blob: hc-homepage: http://hc-homepage.localhost https://hc-homepage.localhost; object-src 'none'; base-uri 'self'"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost data: blob: https:; font-src 'self' data:; connect-src ipc: http://ipc.localhost https: http://localhost:1420 ws://localhost:1420; media-src 'self' blob: data: https:; frame-src 'self' blob: hc-homepage: http://hc-homepage.localhost https://hc-homepage.localhost hcmplug: http://hcmplug.localhost; object-src 'none'; base-uri 'self'"
     }
   },
   "bundle": {

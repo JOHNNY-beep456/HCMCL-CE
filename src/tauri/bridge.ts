@@ -75,6 +75,21 @@ export function createTauriApi(options: TauriBridgeOptions = {}): LauncherApi {
       modrinthInstances: () => call('launcher:modrinthInstances'),
       importModrinth: (ids, dirId) => call('launcher:importModrinth', ids, dirId)
     },
+    plugins: {
+      list: () => call('plugins:list'),
+      read: (id) => call('plugins:read', id),
+      installFile: (path) => call('plugins:installFile', path),
+      installMarket: (id, version) => call('plugins:installMarket', id, version),
+      remove: (id, keepData) => call('plugins:remove', id, keepData),
+      setEnabled: (id, enabled) => call('plugins:setEnabled', id, enabled),
+      storeGet: (id, key) => call('plugins:storeGet', id, key),
+      storeSet: (id, key, value) => call('plugins:storeSet', id, key, value),
+      storeRemove: (id, key) => call('plugins:storeRemove', id, key),
+      marketList: (query, page) => call('plugins:marketList', query, page),
+      marketDetail: (id) => call('plugins:marketDetail', id),
+      marketUpdates: () => call('plugins:marketUpdates'),
+      onChanged: subscribe('plugins:changed')
+    },
     installed: {
       list: () => call('installed:list'),
       listAll: () => call('installed:listAll'),

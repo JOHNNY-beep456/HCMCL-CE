@@ -1,0 +1,44 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro'
+---
+<DocsLayout title="Manifest">
+  <p><code>plugin.json</code> 位于包根目录，是启动器、服务端与 CLI 共用的契约。</p>
+  <pre is:raw><code>{
+  "schemaVersion": 1,
+  "id": "org.example.hello",
+  "name": "Hello",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "description": "Example plugin",
+  "author": { "name": "Example", "url": "https://example.org" },
+  "license": "GPL-3.0-or-later",
+  "repository": "https://github.com/example/hello",
+  "engines": { "launcher": "&gt;=0.1.0" },
+  "entry": { "type": "web", "page": "dist/index.html" },
+  "contributes": {
+    "pages": [{ "id": "hello", "titleKey": "page.title", "icon": "cube", "order": 50, "entry": "dist/index.html" }],
+    "home": [{ "id": "hello.home", "entry": "dist/home.html", "priority": 100 }],
+    "settings": [{ "id": "hello.settings", "titleKey": "settings.title", "schema": [] }],
+    "commands": [{ "id": "hello.open", "titleKey": "command.open", "capability": "ui.toast", "args": { "message": "hello" } }],
+    "themes": [{ "id": "hello.theme", "name": "Hello", "entry": "dist/theme.css" }]
+  },
+  "permissions": ["storage:own", "ui:toast"],
+  "network": { "origins": ["https://api.example.org"] }
+}</code></pre>
+
+  <h2>字段规则</h2>
+  <table>
+    <thead><tr><th>字段</th><th>规则</th></tr></thead>
+    <tbody>
+      <tr><td><code>id</code></td><td>反域名，<code>[a-z0-9.-]</code>，3–128 字符，发布后不可更改</td></tr>
+      <tr><td><code>version</code></td><td>严格 semver</td></tr>
+      <tr><td><code>apiVersion</code></td><td>当前为 <code>1</code></td></tr>
+      <tr><td><code>entry.page</code></td><td>包内相对路径，禁止绝对路径、<code>..</code>、反斜杠与符号链接</td></tr>
+      <tr><td><code>contributes.*.id</code></td><td>插件内唯一</td></tr>
+      <tr><td><code>permissions</code></td><td>稳定枚举；网络源使用 <code>net:origins:https://…</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2>包限制</h2>
+  <p>单包 ≤ 20 MiB，条目 ≤ 2000，单文件 ≤ 20 MiB，解压总量 ≤ 64 MiB。安装器拒绝加密 ZIP、符号链接与目录穿越。</p>
+</DocsLayout>

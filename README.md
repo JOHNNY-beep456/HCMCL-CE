@@ -40,6 +40,13 @@ server/               TypeScript 服务端与 Astro 站点
 docs/                 架构、插件开发、审核与许可文档
 ```
 
+## 文档
+
+- [插件开发文档](docs/plugin-development.md)
+- [插件平台设计](docs/PLUGIN_PLATFORM.md)
+- [审核规则](docs/review-policy.md)
+- 服务端内置 `/docs` 站点提供 manifest、SDK、权限、沙箱、发布与市场 API 文档。
+
 ## 许可证
 
 本项目以 **GPL-3.0-or-later** 发布，见 [LICENSE](./LICENSE)。

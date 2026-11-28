@@ -1,0 +1,52 @@
+---
+import Base from '../layouts/Base.astro'
+---
+<Base title="审核后台">
+  <section class="hero" style="padding-bottom: 8px">
+    <h1 style="font-size: clamp(30px, 5vw, 48px)">审核后台</h1>
+    <p>仅管理员可见。审核通过后插件进入市场；拒绝时请写明原因。</p>
+  </section>
+  <div id="list" class="stack"></div>
+  <p id="status" class="muted"></p>
+
+  <script>
+    const list = document.getElementById('list')
+    const status = document.getElementById('status')
+
+    async function load() {
+      const response = await fetch('/api/v1/admin/reviews')
+      if (!response.ok) { status.textContent = '需要管理员权限'; return }
+      const data = await response.json()
+      list.innerHTML = ''
+      if (!data.reviews.length) status.textContent = '没有待审核插件。'
+      for (const review of data.reviews) {
+        const card = document.createElement('article')
+        card.className = 'card stack'
+        card.innerHTML = `
+          <div class="spread"><div><h3>${escapeHtml(review.name || review.pluginId)} ${escapeHtml(review.version)}</h3>
+          <p class="muted">${escapeHtml(review.pluginId)} · 作者 ${escapeHtml(review.owner || '未知')} · ${Math.round(review.size / 1024)} KiB</p></div>
+          <span class="tag">pending</span></div>
+          <p class="muted"><code>${escapeHtml(review.sha256)}</code></p>
+          <textarea data-notes="${escapeHtml(review.id)}" placeholder="审核备注"></textarea>
+          <div class="row"><button class="btn primary" data-approve="${escapeHtml(review.id)}">通过</button><button class="btn danger" data-reject="${escapeHtml(review.id)}">拒绝</button></div>`
+        list.appendChild(card)
+      }
+      list.querySelectorAll('[data-approve]').forEach((button) => button.addEventListener('click', () => decide(button.dataset.approve, 'approve')))
+      list.querySelectorAll('[data-reject]').forEach((button) => button.addEventListener('click', () => decide(button.dataset.reject, 'reject')))
+    }
+
+    async function decide(id, decision) {
+      const notes = list.querySelector(`[data-notes="${CSS.escape(id)}"]`)?.value || ''
+      const response = await fetch(`/api/v1/admin/reviews/${encodeURIComponent(id)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision, notes }) })
+      const data = await response.json()
+      if (!response.ok) alert(data.error)
+      await load()
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]))
+    }
+
+    load()
+  </script>
+</Base>

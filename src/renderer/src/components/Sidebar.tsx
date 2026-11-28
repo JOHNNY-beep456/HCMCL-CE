@@ -3,61 +3,25 @@ import { Icon, Avatar } from './ui'
 import { useApp } from '../store'
 import { useRuntime } from '../runtime'
 import { useHomepageProbe } from '../pages/customhome/probe'
+import { usePlugins } from '../plugins/provider'
 
-export type PageId =
-  | 'home'
-  | 'homepage'
-  | 'resources'
-  | 'instances'
-  | 'multiplayer'
-  | 'chat'
-  | 'downloads'
-  | 'accounts'
-  | 'settings'
-  | 'feedback'
-  | 'about'
+/** 页面 id 由插件贡献决定；内核只保留 `_plugins` 与 `_safe-mode`。 */
+export type PageId = string
 
-/** 侧栏条目；实验性 Win10 桌面也用它生成桌面图标与开始菜单。
- *  label 仅作兜底，界面显示统一走 `t(\`nav.${id}\`)`。 */
-export const NAV: Array<{ id: PageId; label: string; icon: string }> = [
-  { id: 'home', label: '启动游戏', icon: 'home' },
-  { id: 'homepage', label: '主页', icon: 'palette' },
-  { id: 'resources', label: '资源下载', icon: 'cube' },
-  { id: 'instances', label: '实例', icon: 'box' },
-  { id: 'multiplayer', label: '联机', icon: 'globe' },
-  { id: 'chat', label: '对话', icon: 'message' },
-  { id: 'downloads', label: '进度', icon: 'download' },
-  { id: 'accounts', label: '账号', icon: 'user' },
-  { id: 'settings', label: '设置', icon: 'settings' },
-  { id: 'feedback', label: '反馈', icon: 'message' },
-  { id: 'about', label: '关于', icon: 'info' }
-]
+export interface NavItem { id: string; label: string; icon: string }
 
-/**
- * 按当前设置过滤出实际可见的导航项。
- *
- * 两处必须用同一份规则（侧栏 + 实验性 Win10 桌面），否则会出现
- * 「侧栏里没有联机、桌面上却有图标」的不一致。
- *   - 本地模式：隐藏依赖联网的「资源下载 / 进度 / 关于」；
- *   - 联机：实验性功能，默认隐藏，仅在设置里主动开启后才出现。
- */
-export function visibleNav(settings: { mode: string; enableMultiplayer: boolean; aiEnabled: boolean }): typeof NAV {
-  return NAV.filter((n) => {
-    if (settings.mode === 'local' && (n.id === 'resources' || n.id === 'downloads' || n.id === 'about' || n.id === 'chat')) {
-      return false
-    }
-    if (n.id === 'multiplayer' && !settings.enableMultiplayer) return false
-    if (n.id === 'chat' && !settings.aiEnabled) return false
-    return true
-  })
+/** 侧栏与 Win10 桌面共用：内置/市场插件页面 + 内核插件管理器入口。 */
+export function usePluginNav(): NavItem[] {
+  const { pages } = usePlugins()
+  const { t } = useApp()
+  return [
+    ...pages.map((page) => ({ id: page.id, label: t(page.titleKey), icon: page.icon ?? 'cube' })),
+    { id: '_plugins', label: t('nav.pluginManager'), icon: 'settings' }
+  ]
 }
 
-/** 某个页面当前是否可见（供路由兜底：不可见时退回主页）。 */
-export function isPageVisible(
-  settings: { mode: string; enableMultiplayer: boolean; aiEnabled: boolean },
-  page: PageId
-): boolean {
-  return visibleNav(settings).some((n) => n.id === page)
+function isPageVisible(nav: NavItem[], page: string): boolean {
+  return nav.some((item) => item.id === page)
 }
 
 export function Sidebar({
@@ -73,7 +37,7 @@ export function Sidebar({
   const { accounts, selectedAccount, settings, homepageUpdates, t } = useApp()
   const { downloads } = useRuntime()
   const probe = useHomepageProbe()
-  const nav = visibleNav(settings)
+  const nav = usePluginNav()
   // 主页联网核对不再弹窗：图标闪烁就是状态——闪=正在核对，持续闪=需要用户处理。
   const homePulsing = !!settings.homepageId && (probe.phase === 'checking' || probe.phase === 'attention')
   const homeTitle =
@@ -108,7 +72,7 @@ export function Sidebar({
                 >
                   <Icon name={item.icon} size={19} className={item.id === 'home' && homePulsing ? 'nav-blink' : undefined} />
                 </span>
-                <span className="relative z-10 text-[14px] font-medium">{t(`nav.${item.id}`)}</span>
+                <span className="relative z-10 text-[14px] font-medium">{item.label}</span>
                 {item.id === 'downloads' && downloads.length > 0 && (
                   <span
                     className="relative z-10 ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold text-white"
@@ -119,8 +83,8 @@ export function Sidebar({
                 )}
                 {item.id === 'homepage' && homepageUpdates.length > 0 && (
                   <span
-                    className="relative z-10 ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold text-white"
-                    style={{ background: 'var(--fill-primary)' }}
+                    className="relative z-10 ml-auto h-5 min-w-5 rounded-full px-1 text-center text-[11px] font-bold leading-5 text-white"
+                    style={{ background: 'var(--fill-danger)' }}
                   >
                     {homepageUpdates.length}
                   </span>
@@ -130,34 +94,30 @@ export function Sidebar({
           })}
         </div>
       </nav>
-
-      {settings.mode !== 'normal' && (
-        <div className="glass-soft flex items-center gap-2 rounded-xl px-3 py-2">
-          <Icon name="info" size={14} className="opacity-60" />
-          <span className="text-[12px] font-medium opacity-80">{modeLabel(settings.mode, t)}</span>
-        </div>
-      )}
-
       <button
         onClick={() => onNavigate('accounts')}
-        className="glass-strong flex items-center gap-2.5 rounded-[22px] p-2.5 no-drag transition-transform active:scale-[0.97]"
+        className="glass-strong flex items-center gap-2.5 rounded-[22px] p-2.5 text-left no-drag"
+        disabled={!isPageVisible(nav, 'accounts')}
       >
-        <Avatar name={selectedAccount?.name} uuid={selectedAccount?.id} skinUrl={selectedAccount?.skinUrl} authType={selectedAccount?.authType} yggdrasilServer={selectedAccount?.yggdrasilServer} offline={selectedAccount?.offline} size={38} />
-        <div className="min-w-0 flex-1 text-left">
-          <div className="truncate text-[13px] font-semibold leading-tight">
-            {selectedAccount?.name ?? t('sidebar.notLoggedIn')}
-          </div>
-          <div className="caption">{t('sidebar.accountCount', { n: accounts.length })}</div>
-        </div>
+        {selectedAccount ? (
+          <>
+            <Avatar skinUrl={selectedAccount.skinUrl} name={selectedAccount.name} size={34} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-semibold">{selectedAccount.name}</span>
+              <span className="caption block truncate">{t('nav.accounts')} · {accounts.length}</span>
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="flex h-[34px] w-[34px] items-center justify-center rounded-full" style={{ background: 'var(--glass-soft-bg, rgba(255,255,255,0.08))' }}>
+              <Icon name="user" size={17} />
+            </span>
+            <span className="caption min-w-0 flex-1 truncate">{t('nav.accounts')}</span>
+          </>
+        )}
       </button>
     </aside>
   )
-}
-
-/** 运行模式徽标的文案（侧栏 / 顶栏共用）。 */
-function modeLabel(mode: string, t: (k: string) => string): string {
-  if (mode === 'local') return t('sidebar.localMode')
-  return t('sidebar.minimalMode')
 }
 
 /**
@@ -177,7 +137,7 @@ export function TopNav({
   const { accounts, selectedAccount, settings, homepageUpdates, t } = useApp()
   const { downloads } = useRuntime()
   const probe = useHomepageProbe()
-  const nav = visibleNav(settings)
+  const nav = usePluginNav()
   const homePulsing = !!settings.homepageId && (probe.phase === 'checking' || probe.phase === 'attention')
   const homeTitle =
     !homePulsing ? undefined : probe.phase === 'checking' ? t('ch.checking') : t('ch.needsConfirm')
@@ -200,33 +160,22 @@ export function TopNav({
               >
                 {isActive && (
                   <motion.span
-                    layoutId="nav-active-top"
+                    layoutId={`topnav-active-${side}`}
                     className="mica absolute inset-0 rounded-full"
                     transition={{ type: 'spring', bounce: 0.2, duration: 0.4 }}
                   />
                 )}
-                <span
-                  className="relative z-10"
-                  style={item.id === 'home' && homePulsing ? { color: 'var(--fill-primary)' } : undefined}
-                >
-                  <Icon name={item.icon} size={18} className={item.id === 'home' && homePulsing ? 'nav-blink' : undefined} />
+                <span className="relative z-10" style={item.id === 'home' && homePulsing ? { color: 'var(--fill-primary)' } : undefined}>
+                  <Icon name={item.icon} size={17} className={item.id === 'home' && homePulsing ? 'nav-blink' : undefined} />
                 </span>
-                <span className="relative z-10 whitespace-nowrap text-[13px] font-medium">
-                  {t(`nav.${item.id}`)}
-                </span>
+                <span className="relative z-10 text-[13px] font-medium">{item.label}</span>
                 {item.id === 'downloads' && downloads.length > 0 && (
-                  <span
-                    className="relative z-10 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold text-white"
-                    style={{ background: 'var(--fill-primary)' }}
-                  >
+                  <span className="relative z-10 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold text-white" style={{ background: 'var(--fill-primary)' }}>
                     {downloads.length}
                   </span>
                 )}
                 {item.id === 'homepage' && homepageUpdates.length > 0 && (
-                  <span
-                    className="relative z-10 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold text-white"
-                    style={{ background: 'var(--fill-primary)' }}
-                  >
+                  <span className="relative z-10 h-5 min-w-5 rounded-full px-1 text-center text-[11px] font-bold leading-5 text-white" style={{ background: 'var(--fill-danger)' }}>
                     {homepageUpdates.length}
                   </span>
                 )}
@@ -234,25 +183,11 @@ export function TopNav({
             )
           })}
         </div>
-
-        {settings.mode !== 'normal' && (
-          <div className="glass-soft flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5">
-            <Icon name="info" size={13} className="opacity-60" />
-            <span className="whitespace-nowrap text-[12px] font-medium opacity-80">
-              {modeLabel(settings.mode, t)}
-            </span>
-          </div>
-        )}
-
-        <button
-          onClick={() => onNavigate('accounts')}
-          className="flex shrink-0 items-center gap-2 rounded-full px-2 py-1 no-drag transition-transform active:scale-[0.97]"
-        >
-          <Avatar name={selectedAccount?.name} uuid={selectedAccount?.id} skinUrl={selectedAccount?.skinUrl} authType={selectedAccount?.authType} yggdrasilServer={selectedAccount?.yggdrasilServer} offline={selectedAccount?.offline} size={30} />
-          <span className="max-w-[120px] truncate text-[13px] font-semibold">
-            {selectedAccount?.name ?? t('sidebar.notLoggedIn')}
-          </span>
-        </button>
+        <span className="mica flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5">
+          <Avatar skinUrl={selectedAccount?.skinUrl} name={selectedAccount?.name ?? '?'} size={24} />
+          <span className="caption max-w-[120px] truncate">{selectedAccount?.name ?? t('nav.accounts')}</span>
+          {accounts.length > 1 && <span className="caption">+{accounts.length - 1}</span>}
+        </span>
       </nav>
     </div>
   )

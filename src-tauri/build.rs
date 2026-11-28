@@ -49,6 +49,11 @@ fn main() {
     }
     fs::write(PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("launcher_channels.rs"), generated).expect("无法生成通道表");
     fs::write(PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("homepage_sdk.js"), homepage_sdk()).expect("无法生成主页 SDK");
+    // 插件 SDK 与宿主共用同一份纯 JS 运行时，避免两处消息协议漂移。
+    let plugin_sdk = "../packages/plugin-sdk/src/sdk.js";
+    println!("cargo:rerun-if-changed={plugin_sdk}");
+    let sdk = fs::read_to_string(plugin_sdk).expect("无法读取插件 SDK");
+    fs::write(PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("plugin_sdk.js"), sdk).expect("无法生成插件 SDK");
     // 测试可执行文件不经过 tauri_build 的清单嵌入，缺少 comctl32 v6 依赖时
     // Windows 加载器会因 TaskDialogIndirect 解析不到而拒绝启动（0xc0000139）。
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {

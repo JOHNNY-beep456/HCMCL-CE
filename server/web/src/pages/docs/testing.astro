@@ -1,0 +1,25 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro'
+---
+<DocsLayout title="测试与调试">
+  <h2>本地验证</h2>
+  <pre is:raw><code>npx @hcmcl/plugin-cli validate
+npx @hcmcl/plugin-cli pack
+# 启动器 → 插件 → 安装本地插件</code></pre>
+
+  <h2>调试</h2>
+  <p>插件通过 <code>window.hcm.log()</code> 写入宿主调试日志。开发者工具中可查看 iframe 的 CSP 拦截与控制台错误；
+  宿主会拒绝未声明能力，并返回 <code>capability not declared</code>。</p>
+
+  <h2>最小夹具</h2>
+  <ul>
+    <li>一个页面贡献 + <code>storage:own</code>；</li>
+    <li>调用一次 <code>window.hcm.ready()</code> 并渲染 <code>getState().platform</code>；</li>
+    <li>打包后从本地安装，确认导航出现、页面可打开、禁用后入口消失。</li>
+  </ul>
+
+  <h2>服务端测试</h2>
+  <pre is:raw><code>npm test --workspace @hcmcl/ce-server
+npm run build --workspace @hcmcl/ce-web</code></pre>
+  <p>上传校验、审核、市场下载与权限拒绝都有自动用例；真实 GitHub OAuth 需在部署环境验证。</p>
+</DocsLayout>

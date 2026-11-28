@@ -1,0 +1,28 @@
+name: server
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/server.yml'
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build --workspace @hcmcl/plugin-manifest
+      - run: npm run typecheck --workspace @hcmcl/ce-server
+      - run: npm test --workspace @hcmcl/ce-server
+      - run: npm run build --workspace @hcmcl/ce-server
+      - run: npm run build --workspace @hcmcl/ce-web
+      - name: Docker build
+        run: docker build -f server/Dockerfile .

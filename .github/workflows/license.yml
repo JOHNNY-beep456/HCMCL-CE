@@ -1,0 +1,23 @@
+name: license
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: 必需许可证文件
+        run: |
+          test -s LICENSE
+          test -s NOTICE
+          test -s THIRD_PARTY_LICENSES.md
+          grep -q "GNU GENERAL PUBLIC LICENSE" LICENSE
+      - name: npm 依赖许可证清单
+        run: npx --yes license-checker --production --json > npm-licenses.json && node -e "const d=require('./npm-licenses.json');const s=new Set(Object.values(d).map(x=>x.licenses));console.log('licenses:',[...s].join(', '))"

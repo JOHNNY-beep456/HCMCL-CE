@@ -1,0 +1,21 @@
+{
+  "plugins.manager.title": "插件",
+  "plugins.manager.subtitle": "内置功能与应用市场插件都在这里管理；禁用插件会移除其页面与设置项。",
+  "plugins.manager.installLocal": "安装本地插件",
+  "plugins.manager.loading": "正在读取插件注册表…",
+  "plugins.manager.builtin": "内置插件",
+  "plugins.manager.protected": "受保护",
+  "plugins.manager.builtinTag": "内置",
+  "plugins.manager.installed": "已安装的外部插件",
+  "plugins.manager.empty": "还没有安装外部插件。可从插件市场或本地 .hcmplug 文件安装。",
+  "plugins.manager.sourceMarket": "市场",
+  "plugins.manager.sourceFile": "本地文件",
+  "plugins.manager.permissions": "权限",
+  "plugins.manager.none": "无",
+  "plugins.manager.disable": "禁用",
+  "plugins.manager.enable": "启用",
+  "plugins.manager.remove": "卸载",
+  "plugins.manager.confirmRemove": "确定卸载插件“{name}”？插件私有数据会保留。",
+  "plugins.manager.dataHint": "插件数据保存在应用数据目录的 plugins/data 下；卸载时默认保留，可手动清理。",
+  "plugins.manager.localHint": "本地模式下插件市场不可用，但仍可安装本地 .hcmplug 文件。"
+}

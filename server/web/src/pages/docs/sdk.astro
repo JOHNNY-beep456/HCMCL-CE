@@ -1,0 +1,37 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro'
+---
+<DocsLayout title="SDK">
+  <p>宿主会在插件 HTML 的 <code>&lt;head&gt;</code> 前注入 <code>window.hcm</code>。插件不需要手动引入脚本。</p>
+  <pre is:raw><code>window.hcm.ready()
+const state = window.hcm.getState()
+await window.hcm.call('accounts.list')
+await window.hcm.storage.set('theme', 'dark')
+window.hcm.navigate('home')</code></pre>
+
+  <h2>API</h2>
+  <table>
+    <thead><tr><th>方法</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><code>ready()</code></td><td>通知宿主插件已就绪，宿主随后推送 <code>init</code> 状态</td></tr>
+      <tr><td><code>getState()</code></td><td>最近一次 init/update 快照：语言、主题、账号、版本列表</td></tr>
+      <tr><td><code>call(capability, args)</code></td><td>调用已声明权限的能力；未声明直接拒绝</td></tr>
+      <tr><td><code>on(event, listener)</code></td><td>订阅 <code>init</code> / <code>update</code> / <code>dispose</code>；返回退订函数</td></tr>
+      <tr><td><code>navigate(pageId)</code></td><td>请求切换到已注册页面</td></tr>
+      <tr><td><code>storage.get/set/remove</code></td><td>插件私有 JSON，需要 <code>storage:own</code></td></tr>
+      <tr><td><code>toast(message)</code></td><td>宿主提示，需要 <code>ui:toast</code></td></tr>
+      <tr><td><code>log(message)</code></td><td>写入宿主调试日志</td></tr>
+    </tbody>
+  </table>
+
+  <h2>生命周期</h2>
+  <pre is:raw><code>iframe 加载 → hcm.ready() → 宿主 init(state)
+→ 运行时 update(state) / event(name, detail)
+→ 页面卸载 → 宿主 dispose，插件清理定时器与监听</code></pre>
+
+  <h2>能力</h2>
+  <p>当前开放：<code>accounts.list</code>、<code>accounts.select</code>、<code>versions.list</code>、
+  <code>versions.install</code>、<code>runtime.launch</code>、<code>runtime.stop</code>、
+  <code>system.info</code>、<code>ui.toast</code>、<code>ui.openExternal</code>、<code>storage.*</code>。
+  后续版本按权限模型扩展。</p>
+</DocsLayout>

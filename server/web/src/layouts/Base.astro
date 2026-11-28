@@ -1,0 +1,35 @@
+---
+export interface Props {
+  title: string
+  description?: string
+}
+const { title, description = 'HCMCL CE - 一切皆插件的 Minecraft Java 版启动器' } = Astro.props
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <title>{title} · HCMCL CE</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/">HCMCL <span>CE</span></a>
+      <nav>
+        <a href="/plugins">插件市场</a>
+        <a href="/docs/">开发文档</a>
+        <a href="/developers">开发者</a>
+        <a href="https://github.com/JOHNNY-beep456/HCMCL-CE">GitHub</a>
+      </nav>
+    </header>
+    <main class="site-main">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <span>HCMCL CE · GPL-3.0-or-later · 非 Mojang / Microsoft 官方产品</span>
+      <span>插件代码与游戏资源各自遵循其许可证</span>
+    </footer>
+  </body>
+</html>

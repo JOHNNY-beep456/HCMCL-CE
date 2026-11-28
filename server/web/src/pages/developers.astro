@@ -1,0 +1,110 @@
+---
+import Base from '../layouts/Base.astro'
+---
+<Base title="开发者后台">
+  <section class="hero" style="padding-bottom: 8px">
+    <h1 style="font-size: clamp(30px, 5vw, 48px)">开发者后台</h1>
+    <p>使用 GitHub 登录后创建插件、上传 <code>.hcmplug</code> 并提交审核。市场只接受免费、声明 OSI 许可证的插件。</p>
+  </section>
+  <div id="auth" class="row"></div>
+  <div id="panel" style="display:none" class="stack">
+    <div class="card stack">
+      <h3>创建 / 更新插件</h3>
+      <div class="row"><div style="flex:1"><label>插件 id</label><input id="id" placeholder="org.example.hello" /></div><div style="flex:1"><label>名称</label><input id="name" /></div></div>
+      <div class="row"><div style="flex:1"><label>许可证</label><input id="license" value="GPL-3.0-or-later" /></div><div style="flex:1"><label>仓库</label><input id="repository" placeholder="https://github.com/..." /></div></div>
+      <div><label>简介</label><input id="summary" /></div>
+      <div><label>标签（逗号分隔）</label><input id="tags" placeholder="ui, utility" /></div>
+      <div><label>详细说明（Markdown）</label><textarea id="description"></textarea></div>
+      <button class="btn primary" id="create">保存插件信息</button>
+      <p id="create-status" class="muted"></p>
+    </div>
+    <div class="card stack">
+      <h3>我的插件</h3>
+      <div id="plugins" class="stack"></div>
+    </div>
+  </div>
+
+  <script>
+    const auth = document.getElementById('auth')
+    const panel = document.getElementById('panel')
+    const plugins = document.getElementById('plugins')
+    const status = document.getElementById('create-status')
+
+    async function me() {
+      const response = await fetch('/api/v1/me')
+      if (!response.ok) {
+        auth.innerHTML = '<a class="btn primary" href="/api/v1/auth/github">使用 GitHub 登录</a>'
+        return null
+      }
+      const { user } = await response.json()
+      auth.innerHTML = `<span class="tag">@${escapeHtml(user.login)}</span><button class="btn" id="logout">退出</button>`
+      document.getElementById('logout').addEventListener('click', async () => { await fetch('/api/v1/auth/logout', { method: 'POST' }); location.reload() })
+      panel.style.display = ''
+      await loadPlugins()
+      return user
+    }
+
+    async function loadPlugins() {
+      const response = await fetch('/api/v1/developer/plugins')
+      if (!response.ok) return
+      const data = await response.json()
+      plugins.innerHTML = ''
+      for (const plugin of data.plugins) {
+        const card = document.createElement('div')
+        card.className = 'card stack'
+        card.innerHTML = `
+          <div class="spread"><div><h3>${escapeHtml(plugin.name)}</h3><p class="muted">${escapeHtml(plugin.id)} · ${escapeHtml(plugin.status)}</p></div><span class="tag">${escapeHtml(plugin.license)}</span></div>
+          <div class="row"><input type="file" accept=".hcmplug" data-id="${escapeHtml(plugin.id)}" /><button class="btn" data-upload="${escapeHtml(plugin.id)}">上传版本</button></div>
+          <div class="stack">${(plugin.versions || []).map((version) => `
+            <div class="row spread"><span>${escapeHtml(version.version)} · ${escapeHtml(version.status)}</span>
+            ${version.status === 'draft' || version.status === 'rejected' ? `<button class="btn" data-submit="${escapeHtml(plugin.id)}|${escapeHtml(version.version)}">提交审核</button>` : ''}</div>`).join('')}</div>
+          <p class="muted" data-message="${escapeHtml(plugin.id)}"></p>`
+        plugins.appendChild(card)
+      }
+      plugins.querySelectorAll('[data-upload]').forEach((button) => button.addEventListener('click', () => upload(button.dataset.upload)))
+      plugins.querySelectorAll('[data-submit]').forEach((button) => button.addEventListener('click', () => submit(button.dataset.submit)))
+    }
+
+    async function upload(id) {
+      const input = plugins.querySelector(`input[type=file][data-id="${CSS.escape(id)}"]`)
+      const message = plugins.querySelector(`[data-message="${CSS.escape(id)}"]`)
+      if (!input?.files?.length) { message.textContent = '请选择 .hcmplug 文件'; return }
+      const form = new FormData()
+      form.append('file', input.files[0])
+      const response = await fetch(`/api/v1/developer/plugins/${encodeURIComponent(id)}/versions`, { method: 'POST', body: form })
+      const data = await response.json()
+      message.textContent = response.ok ? `已上传 ${data.version.version}` : data.error
+      if (response.ok) await loadPlugins()
+    }
+
+    async function submit(value) {
+      const [id, version] = value.split('|')
+      const response = await fetch(`/api/v1/developer/plugins/${encodeURIComponent(id)}/versions/${encodeURIComponent(version)}/submit`, { method: 'POST' })
+      const data = await response.json()
+      if (!response.ok) alert(data.error)
+      await loadPlugins()
+    }
+
+    document.getElementById('create').addEventListener('click', async () => {
+      const body = {
+        id: document.getElementById('id').value.trim(),
+        name: document.getElementById('name').value.trim(),
+        license: document.getElementById('license').value.trim(),
+        repository: document.getElementById('repository').value.trim(),
+        summary: document.getElementById('summary').value.trim(),
+        description: document.getElementById('description').value,
+        tags: document.getElementById('tags').value.split(',').map((tag) => tag.trim()).filter(Boolean)
+      }
+      const response = await fetch('/api/v1/developer/plugins', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      const data = await response.json()
+      status.textContent = response.ok ? '已保存' : data.error
+      if (response.ok) await loadPlugins()
+    })
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]))
+    }
+
+    me()
+  </script>
+</Base>
