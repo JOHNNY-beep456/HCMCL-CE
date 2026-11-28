@@ -1,0 +1,73 @@
+node_modules
+# 本地构建凭据：可嵌入分发版，但绝不提交。
+/.local/
+out
+dist
+release
+releases
+*.log
+.DS_Store
+.idea
+.vscode
+/assets
+# CE 服务端运行期数据与本地环境变量，不入库。
+/server/data
+/server/.env
+/server/uploads
+/server/.wrangler
+server/.vitepress/cache
+server/.astro
+server/dist
+server/web/dist
+# 插件构建产物与本地插件仓库。
+/plugins-dev
+*.hcmplug
+# 联机板块（MCTier 移植）的 EasyTier 内核：体积大且受各自许可约束，不进 Git。
+# 用 scripts/build-easytier-npcap-free.ps1 从源码构建（无 Npcap 依赖）。
+resources/easytier
+# 原生下载内核（Rust 编译产物）：属可再生成物且平台相关，不进 Git。
+# 用 scripts/build-native-downloader.mjs 编译。
+resources/native
+# Rust 构建缓存与产物。
+native/*/target
+/src-tauri/target/
+# `npx tauri icon` 的临时输出目录（正式图标已复制到 icons/ 根下）。
+/src-tauri/icons/generated/
+/src-tauri/gen/schemas/
+/src-tauri/gen/android/.gradle/
+/src-tauri/gen/android/.kotlin/
+/src-tauri/gen/android/**/build/
+# Android 运行时：JRE 原生库与类库镜像由 scripts/prepare-android-runtime.mjs 从 .local 生成，
+# 属可再生成物且体积上百 MB，不进 Git。
+/src-tauri/gen/android/app/src/main/assets/runtime/
+/src-tauri/gen/android/app/src/main/jniLibs/
+/src-tauri/gen/android/local.properties
+/src-tauri/gen/android/keystore.properties
+/src-tauri/gen/android/*.jks
+/src-tauri/gen/android/*.keystore
+# 本地草稿/临时文件：打包产物、调试页、截图与调试日志。
+*.zip
+homepage-debug.html
+scripts/_*.out.txt
+# IDE / 工具本地配置。
+.trae
+# 根目录临时图片素材。
+/*.jpg
+/*.png
+# 根目录误创建的临时可执行占位文件（非真实程序，勿提交）。
+/*.exe
+# 本地会话记录草稿（历次排障 / 实现的对话日志，非项目文档）。
+/修复资源下载与实例匹配问题.md
+*.binlog
+# Electron 归档版与 Lite 版：仅本地保留作对照，不入库。
+/HCMCL_old/
+/HungerCat MineCraft Launcher Lite/
+# HCMCL CE：独立 Git 仓库（自己的 .git），父仓库不跟踪。
+/HCMCL CE/
+# 项目内 AI 协作数据、根目录误建的零字节占位文件与会话草稿。
+/.workbuddy/
+/nul
+/session.md
+
+# 工具侧工程配置（与 .vscode / .idea 同类，不入库）。
+.codebuddy/

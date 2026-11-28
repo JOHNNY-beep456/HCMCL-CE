@@ -1,0 +1,20 @@
+{
+  "shell.tokenExpired.title": "帳戶權杖已過期",
+  "shell.tokenExpired.subtitle": "無法自動重新整理，請重新登入該帳號",
+  "shell.tokenExpired.later": "稍後處理",
+  "shell.tokenExpired.goLogin": "前往登入",
+  "shell.update.title": "發現新版本 v{n}",
+  "shell.update.subtitle": "更新內容如下，可直接下載並安裝。",
+  "shell.update.later": "稍後",
+  "shell.update.goUpdate": "下載並安裝",
+  "shell.update.done": "更新已下載完成。",
+  "shell.update.close": "關閉",
+  "shell.update.important": "重要",
+  "shell.win10.fileExplorer": "檔案總管",
+  "shell.win10.instanceManage": "實例管理 · {id}",
+  "shell.win10.openOnDoubleClick": "{name}（連按兩下開啟）",
+  "shell.win10.start": "開始",
+  "shell.win10.downloadProgress": "下載進度",
+  "shell.win10.exitLauncher": "結束啟動器",
+  "shell.win10.modeNormal": "一般模式"
+}

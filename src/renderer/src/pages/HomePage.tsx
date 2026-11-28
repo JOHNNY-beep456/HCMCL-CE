@@ -1,0 +1,610 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import type { InstalledVersion, SystemMemoryInfo, VersionDir } from '@shared/types'
+import type { TFunction } from '../i18n'
+import { activeGameDir, useAdaptivePolling, useApp, versionDirLabel } from '../store'
+import { useRuntime } from '../runtime'
+import { runWhenIdle } from '../startup'
+import { Avatar, Button, Icon, ProgressBar, Select } from '../components/ui'
+import { PlayerModel3D } from '../components/PlayerModel3D'
+
+export function HomePage({ onManage }: { onManage?: (versionId: string) => void }): JSX.Element {
+  const { settings, selectedAccount, updateSettings, reloadSettings, t } = useApp()
+  const { download, launchState, launchLog, busy, launch, stopLaunch } = useRuntime()
+  /** 仅正版 / 第三方账号展示 3D 模型；离线账号不展示。 */
+  const showModel = !!selectedAccount && !selectedAccount.offline && selectedAccount.authType !== 'offline'
+
+  const [installed, setInstalled] = useState<InstalledVersion[]>([])
+  const [dirs, setDirs] = useState<VersionDir[]>([])
+  const [memory, setMemory] = useState(settings.memoryMb)
+  const [memInfo, setMemInfo] = useState<SystemMemoryInfo | null>(null)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [search, setSearch] = useState('')
+  const [appVersion, setAppVersion] = useState('')
+  const logRef = useRef<HTMLDivElement>(null)
+
+  // 启动器版本号：显示在标题左侧，便于用户反馈问题时直接对照版本。
+  useEffect(() => {
+    void window.api.getVersion().then(setAppVersion).catch(() => setAppVersion(''))
+  }, [])
+
+  const activeDirId = settings.selectedVersionDirId || 'default'
+
+  const refreshMemory = (): void => {
+    void window.api.system.memory().then(setMemInfo).catch(() => setMemInfo(null))
+  }
+
+  // 已安装版本随「当前版本目录」收敛：切换目录后重新拉取。
+  //
+  // 首次挂载刻意延后到首帧之后：installed:list 要全量扫描版本目录（几十个版本 ×
+  // 存档 / 服务器 / 版本 JSON），若在挂载时立即发起，会和首屏渲染抢主进程 IO 与主线程，
+  // 表现为「启动后界面要点一下才动 / 首屏卡顿」。延后到空闲时执行，首屏先出骨架。
+  const installedFirstRun = useRef(true)
+  useEffect(() => {
+    let cancelled = false
+    let idleId: number | undefined
+    let timerId: ReturnType<typeof setTimeout> | undefined
+    const run = (): void => {
+      void (async () => {
+        try {
+          const list = await window.api.installed.list()
+          if (!cancelled) setInstalled(list)
+        } catch {
+          /* installed:list 偶发失败时保持上次状态，不做阻塞 */
+        }
+      })()
+    }
+    if (installedFirstRun.current) {
+      installedFirstRun.current = false
+      // 优先 requestIdleCallback（浏览器空闲）；不支持时退化为 setTimeout 宏任务，
+      // 两者都在首帧提交之后执行，不再阻塞启动。
+      const ric = (window as unknown as { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback
+      if (typeof ric === 'function') idleId = ric(run)
+      else timerId = setTimeout(run, 0)
+    } else {
+      run()
+    }
+    return () => {
+      cancelled = true
+      const cic = (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback
+      if (idleId !== undefined && typeof cic === 'function') cic(idleId)
+      if (timerId !== undefined) clearTimeout(timerId)
+    }
+  }, [activeDirId])
+
+  /**
+   * 选中的游戏版本由设置持久化（与自定义主页共用同一个 selectedVersionId 字段）：
+   * 关闭启动器后再打开仍保留上次选择。若该版本已被删除、或不在当前版本目录，
+   * 则回落到首个已装版本。
+   */
+  const versionId = useMemo(() => {
+    const saved = settings.selectedVersionId
+    if (saved && installed.some((v) => v.id === saved)) return saved
+    return installed[0]?.id ?? ''
+  }, [settings.selectedVersionId, installed])
+
+  // 回落后把结果写回设置，避免每次都重新计算（也保持两处界面选择一致）。
+  useEffect(() => {
+    if (versionId && versionId !== settings.selectedVersionId) {
+      void updateSettings({ selectedVersionId: versionId })
+    }
+  }, [versionId, settings.selectedVersionId, updateSettings])
+
+  const setVersionId = (id: string): void => {
+    void updateSettings({ selectedVersionId: id })
+  }
+
+  // 版本目录列表与首帧无关（只在「切换目录」下拉里用到），与 installed:list 一样
+  // 挪到首个空闲帧：三条启动 IPC（getVersion / versionDirs / memory）不再挤在
+  // 首屏渲染的那几毫秒里抢主进程的磁盘与序列化。
+  useEffect(() => {
+    return runWhenIdle(() => {
+      void window.api.versionDirs.list().then(setDirs).catch(() => undefined)
+      refreshMemory()
+    })
+  }, [])
+  // 已用内存轮询：常规 30s。
+  useAdaptivePolling(refreshMemory, 30000)
+
+  // 切换版本目录：主进程持久化选中项并失效缓存，installed 副作用随之重新拉取。
+  const selectDir = async (id: string): Promise<void> => {
+    if (id === activeDirId) return
+    await window.api.versionDirs.select(id)
+    await reloadSettings()
+  }
+
+  useEffect(() => setMemory(settings.memoryMb), [settings.memoryMb])
+
+  // 预留内存不得超过剩余可用内存：内存信息变化时自动收敛
+  useEffect(() => {
+    if (!memInfo || memInfo.free < 1024) return
+    const cap = Math.floor(memInfo.free / 512) * 512
+    setMemory((m) => Math.min(m, cap))
+  }, [memInfo])
+  useEffect(() => {
+    logRef.current?.scrollTo({ top: logRef.current.scrollHeight })
+  }, [launchLog])
+
+  const running = busy && (launchState === 'running' || launchState === 'launching' || launchState === 'downloading')
+
+  // PCL 风格启动进度：下载阶段取真实下载百分比，其余阶段用分阶段近似值。
+  const progressPercent =
+    launchState === 'downloading'
+      ? download?.percent ?? 0
+      : launchState === 'launching'
+        ? 90
+        : launchState === 'running'
+          ? 100
+          : 0
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return installed.filter((v) => !q || v.id.toLowerCase().includes(q)).slice(0, 400)
+  }, [installed, search])
+
+  const current = installed.find((v) => v.id === versionId)
+
+  // 自动内存：占用剩余内存的至多 30%，最少 4096MB（按 512MB 对齐）
+  const autoMemory = (): void => {
+    if (!memInfo) return
+    const auto = Math.max(4096, Math.floor((memInfo.free * 0.3) / 512) * 512)
+    setMemory(Math.min(auto, memInfo.free))
+  }
+
+  /**
+   * 内存条的两段比例（相对物理总内存）。
+   *
+   * 内存信息探测失败时仍要保留调节能力：已用记 0、整条按预留画，
+   * 这样这条「轨道 + 把手」不会因为一次 IPC 失败就整个消失。
+   */
+  const usedPct = memInfo ? pct(memInfo.used, memInfo.total) : 0
+  const reservedPct = memInfo ? pct(memory, memInfo.total) : 100
+
+  /** 预留内存的可调上限（当前可用内存；探测失败时给个保守值让控件仍可用）。 */
+  const memMax = Math.max(1024, memInfo?.free ?? 16384)
+  /** 拖动状态：按下时的指针 X 与当时的预留值。为 null 表示没在拖。 */
+  const memDrag = useRef<{ x: number; value: number } | null>(null)
+
+  /**
+   * 拖动改预留值（只认拖动，不认点击）。
+   *
+   * 按下只记录起点、**不改值**；移动时按「位移 / 轨道宽度」换算成内存增量。
+   * 换算是相对按下时的值累加，而不是按指针绝对位置取值 —— 后者就是原生 range 的
+   * 「点哪跳哪」，在只有一条细轨道的控件上很容易误触。
+   */
+  const onBarPointerDown = (e: React.PointerEvent<HTMLDivElement>): void => {
+    memDrag.current = { x: e.clientX, value: memory }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+
+  const onBarPointerMove = (e: React.PointerEvent<HTMLDivElement>): void => {
+    const drag = memDrag.current
+    if (!drag) return
+    const width = e.currentTarget.clientWidth
+    if (width <= 0) return
+    const next = drag.value + ((e.clientX - drag.x) / width) * (memMax - 1024)
+    setMemory(Math.min(memMax, Math.max(1024, Math.round(next / 512) * 512)))
+  }
+
+  const onBarPointerUp = (e: React.PointerEvent<HTMLDivElement>): void => {
+    if (!memDrag.current) return
+    memDrag.current = null
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
+  }
+
+  /** 键盘等价操作：方向键 ±512MB，Shift 加速到 ±2048MB，Home/End 到两端。 */
+  const onBarKeyDown = (e: React.KeyboardEvent<HTMLDivElement>): void => {
+    const step = e.shiftKey ? 2048 : 512
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      e.preventDefault()
+      setMemory((v) => Math.max(1024, v - step))
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      setMemory((v) => Math.min(memMax, v + step))
+    } else if (e.key === 'Home') {
+      e.preventDefault()
+      setMemory(1024)
+    } else if (e.key === 'End') {
+      e.preventDefault()
+      setMemory(memMax)
+    }
+  }
+
+  const handleLaunch = (): void => {
+    if (!selectedAccount) return
+    if (!versionId) return
+    void updateSettings({ memoryMb: memory })
+    // 不传 javaPath：由主进程按「Java 管理 → 自动检测」开关决定用哪个 Java。
+    // （传 settings.javaPath 会绕过自动检测，导致切换游戏版本时不换 Java。）
+    void launch({
+      versionId,
+      accountId: selectedAccount.id,
+      gameDir: activeGameDir(settings),
+      memoryMb: memory
+    })
+  }
+
+  return (
+    <div className="launch-home flex h-full flex-col gap-5">
+      <div className="flex items-end justify-between">
+        <div>
+          {/* 版本号贴在标题左上角：反馈问题时用户能直接照着念，
+              也便于区分「是不是装到了旧版本」。取主进程的 app.getVersion()，
+              与「设置 → 更新」显示的是同一个来源。 */}
+          <div className="mb-1 flex items-center gap-2">
+            <h1 className="display">{t('home.title')}</h1>
+            {appVersion && (
+              <span className="chip selectable" title={t('home.versionBadge')}>
+                v{appVersion}
+              </span>
+            )}
+          </div>
+          <p className="caption mt-1">{t('home.subtitle')}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {selectedAccount ? (
+            <div className="glass-soft flex items-center gap-2 rounded-2xl px-3 py-1.5">
+              <Avatar name={selectedAccount.name} uuid={selectedAccount.id} skinUrl={selectedAccount.skinUrl} authType={selectedAccount.authType} yggdrasilServer={selectedAccount.yggdrasilServer} offline={selectedAccount.offline} size={26} />
+              <span className="text-[13px] font-medium">{selectedAccount.name}</span>
+            </div>
+          ) : (
+            <span className="chip">{t('home.notLoggedIn')}</span>
+          )}
+        </div>
+      </div>
+
+      {/* 网格带 overflow-hidden（小窗口下裁掉多余内容），会把面板的外投影一起裁掉。
+          这里加一圈内边距 + 等量负外边距：内容区大小与位置完全不变，只把裁剪边界向外挪，
+          给面板投影留出渲染空间（左右各 8px、底部 20px，正好落在 main 的内边距里）。 */}
+      <div
+        className={`launch-grid grid flex-1 grid-cols-1 gap-5 overflow-hidden px-2 pb-5 -mx-2 -mb-5 ${
+          showModel ? 'lg:grid-cols-[1.4fr_1fr]' : settings.debugMode ? 'lg:grid-cols-[1.1fr_1fr]' : ''
+        }`}
+      >
+        {/* Left: controls */}
+        <div className="launch-controls glass flex flex-col gap-5 rounded-[28px] p-6">
+          {/* 版本目录：版本列表与启动落点都以当前选中的版本目录为准 */}
+          <div className="glass-soft flex items-center gap-3 rounded-2xl px-3 py-2">
+            <Icon name="folder" size={15} className="shrink-0 opacity-60" />
+            <span className="caption shrink-0">{t('home.versionDir')}</span>
+            {/* 选择器整体置于行尾并缩短；文字靠右显示当前目录 */}
+            <Select
+              variant="seamless"
+              align="right"
+              className="ml-auto min-w-0 w-[220px] max-w-[45%]"
+              value={activeDirId}
+              onChange={(v) => void selectDir(v)}
+              options={dirs.map((d) => ({ value: d.id, label: versionDirLabel(d) }))}
+            />
+          </div>
+
+          <div className="launch-version-row flex items-center justify-between">
+            <div className="launch-version-summary">
+              <div className="headline">{t('home.gameVersion')}</div>
+              <div className="caption">
+                {current
+                  ? t('home.versionSummary', { loader: loaderLabel(current.loader, t), mc: current.mcVersion })
+                  : t('home.noVersion')}
+              </div>
+            </div>
+            <div className="launch-version-actions flex items-center gap-2">
+              <div className="launch-version-picker relative">
+                <Button className="launch-version-trigger" title={versionId || t('home.selectVersion')} icon="cube" onClick={() => setPickerOpen((v) => !v)}>
+                  <span className="launch-version-label">{versionId || t('home.selectVersion')}</span>
+                  <Icon name="chevronRight" size={15} className="rotate-90" />
+                </Button>
+                <AnimatePresence>
+                  {pickerOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -8, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                      transition={{ type: 'spring', bounce: 0.15, duration: 0.32 }}
+                      className="glass-strong absolute right-0 z-50 mt-2 w-72 overflow-hidden rounded-2xl p-2"
+                    >
+                      <div className="relative mb-1">
+                        <Icon name="search" size={15} className="absolute left-3 top-1/2 -translate-y-1/2 opacity-50" />
+                        <input
+                          autoFocus
+                          value={search}
+                          onChange={(e) => setSearch(e.target.value)}
+                          placeholder={t('home.searchPlaceholder')}
+                          className="input w-full input-leading-icon"
+                        />
+                      </div>
+                      <div className="max-h-80 overflow-y-auto">
+                        {filtered.length === 0 ? (
+                          <div className="px-3 py-4 text-center text-[13px] opacity-60">
+                            {t('home.emptyInstalled')}
+                          </div>
+                        ) : (
+                          filtered.map((v) => (
+                            <VersionOption
+                              key={v.id}
+                              v={v}
+                              active={v.id === versionId}
+                              onSelect={() => {
+                                setVersionId(v.id)
+                                setPickerOpen(false)
+                                setSearch('')
+                              }}
+                            />
+                          ))
+                        )}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+              {/* 直接进入当前选中版本的管理页（模组 / 资源 / 存档 / 设置） */}
+              <Button
+                size="sm"
+                icon="settings"
+                disabled={!versionId}
+                onClick={() => versionId && onManage?.(versionId)}
+              >
+                {t('home.manage')}
+              </Button>
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <span className="headline">{t('home.memoryAlloc')}</span>
+              <div className="flex items-center gap-2">
+                <span className="chip">{gb(memory)} GB</span>
+                {memInfo && (
+                  <Button size="sm" onClick={autoMemory}>
+                    {t('home.auto')}
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {/* 内存条：极淡主题色打底=总内存，深主题色=已用，浅主题色=游戏预留。
+                统一走 --fill-primary 而不是直接用 settings.accentColor：GitHub / WinUI 3 /
+                WinUI 2 / 我的世界这几套皮肤**自带主题色**（它们的 --fill-primary 指向自己的
+                品牌色），直接用用户设定的色值会让这条进度条与界面其余蓝色控件脱节。
+
+                这条本身就是调节控件，且**只认拖动**：按下时记下起点与当时的预留值，
+                移动时按位移换算增量 —— 而不是原生 range 那种「点哪跳哪」。这样点一下
+                不会误改数值，也不会因为想点把手而把值甩到另一头。
+                没有把手，边界靠「已用段 / 预留段」两种情况色的分界来读。 */}
+            <div className="mb-3">
+              <div
+                role="slider"
+                tabIndex={0}
+                aria-label={t('home.memReserved', { n: gb(memory) })}
+                aria-valuemin={1024}
+                aria-valuemax={memMax}
+                aria-valuenow={memory}
+                aria-valuetext={`${gb(memory)} GB`}
+                onPointerDown={onBarPointerDown}
+                onPointerMove={onBarPointerMove}
+                onPointerUp={onBarPointerUp}
+                onPointerCancel={onBarPointerUp}
+                onKeyDown={onBarKeyDown}
+                className="mem-bar relative h-6 cursor-ew-resize select-none touch-none"
+              >
+                <div
+                  className="pointer-events-none absolute inset-x-0 top-1/2 h-3 -translate-y-1/2 overflow-hidden rounded-full"
+                  style={{ background: 'color-mix(in srgb, var(--fill-primary) 12%, transparent)' }}
+                >
+                  <div
+                    className="absolute left-0 top-0 h-full"
+                    style={{
+                      width: `${usedPct}%`,
+                      background: 'color-mix(in srgb, var(--fill-primary) 85%, transparent)',
+                      /* 只过渡 width / left。写 transition-all 会连同 background 一起过渡，
+                         而 Chromium 无法在 color-mix() 之间插值，切换皮肤后填充色会卡在
+                         上一次的插值结果上（表现为「换主题了但这条还是旧主题色」）。 */
+                      transition: 'width 150ms, left 150ms'
+                    }}
+                  />
+                  <div
+                    className="absolute top-0 h-full"
+                    style={{
+                      left: `${usedPct}%`,
+                      width: `${reservedPct}%`,
+                      background: 'color-mix(in srgb, var(--fill-primary) 42%, transparent)',
+                      transition: 'width 150ms, left 150ms'
+                    }}
+                  />
+                </div>
+              </div>
+
+              {memInfo && (
+                <div className="mt-1 flex justify-between text-[11px] opacity-50">
+                  <span>
+                    {t('home.memUsedTotal', { used: gb(memInfo.used), total: gb(memInfo.total) })}
+                  </span>
+                  <span>{t('home.memReserved', { n: gb(memory) })}</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-auto">
+            {busy && (
+              <div className="mb-4">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="headline">{launchStage(t, launchState)}</span>
+                  <span className="chip">{launchState === 'starting' ? '…' : `${progressPercent}%`}</span>
+                </div>
+                <ProgressBar percent={progressPercent} />
+                {launchState === 'downloading' && download && (
+                  <div className="caption mt-1.5 truncate">{download.task}</div>
+                )}
+              </div>
+            )}
+            {!selectedAccount && (
+              <div className="glass-soft mb-3 flex items-center gap-2 rounded-2xl px-3 py-2.5 text-[13px]">
+                <Icon name="user" size={16} />
+                {t('home.loginFirst')}
+              </div>
+            )}
+            {running ? (
+              <Button variant="danger" icon="stop" size="lg" className="w-full rounded-2xl" onClick={stopLaunch}>
+                {t('home.stopGame')}
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                icon="play"
+                size="lg"
+                className="w-full rounded-2xl text-[16px]"
+                disabled={!selectedAccount || !versionId}
+                onClick={handleLaunch}
+              >
+                {t('home.launchMinecraft')}
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Right: 3D 玩家模型（仅正版 / 第三方）+ 调试控制台（仅 Debug 模式） */}
+        {(showModel || settings.debugMode) && (
+          <div className="flex min-h-0 flex-col gap-5">
+            {showModel && (
+              <div className="launch-model glass flex min-h-0 flex-1 items-center justify-center rounded-[28px] p-5">
+                <PlayerModel3D
+                  name={selectedAccount?.name}
+                  uuid={selectedAccount?.id}
+                  skinUrl={selectedAccount?.skinUrl}
+                  capeUrl={selectedAccount?.capeUrl}
+                  authType={selectedAccount?.authType}
+                  yggdrasilServer={selectedAccount?.yggdrasilServer}
+                  skinModel={selectedAccount?.skinModel}
+                  size={200}
+                />
+              </div>
+            )}
+            {settings.debugMode && (
+              <div className="glass flex min-h-0 flex-1 flex-col rounded-[28px] p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="headline">{t('home.launchLog')}</span>
+            <div className="flex items-center gap-2">
+              <span
+                className="inline-flex h-2 w-2 rounded-full"
+                style={{
+                  background:
+                    launchState === 'running'
+                      ? 'var(--fill-success)'
+                      : launchState === 'error'
+                        ? 'var(--fill-danger)'
+                        : 'var(--text-tertiary)'
+                }}
+              />
+              <span className="caption">{statusLabel(t, launchState)}</span>
+            </div>
+          </div>
+          <div
+            ref={logRef}
+            className="selectable min-h-0 flex-1 overflow-y-auto rounded-2xl p-3 font-mono text-[12px] leading-relaxed"
+            style={{ background: 'rgba(0,0,0,0.28)', color: 'rgba(255,255,255,0.82)' }}
+          >
+            {launchLog.length === 0 ? (
+              <div className="opacity-40">{t('home.consoleEmpty')}</div>
+            ) : (
+              launchLog.map((line, i) => <div key={i} className="whitespace-pre-wrap break-all">{line}</div>)
+            )}
+          </div>
+          {download && (
+            <div className="mt-3 shrink-0">
+              <div className="mb-1.5 flex items-center justify-between text-[12px]">
+                <span className="truncate">{download.task}</span>
+                <span className="opacity-60">{download.percent}%</span>
+              </div>
+              <ProgressBar percent={download.percent} />
+            </div>
+          )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function statusLabel(t: TFunction, s: string | null): string {
+  switch (s) {
+    case 'starting':
+      return t('home.status.starting')
+    case 'downloading':
+      return t('home.status.downloading')
+    case 'launching':
+      return t('home.status.launching')
+    case 'running':
+      return t('home.status.running')
+    case 'exited':
+      return t('home.status.exited')
+    case 'error':
+      return t('home.status.error')
+    default:
+      return t('home.status.idle')
+  }
+}
+
+/** PCL 风格启动进度的阶段标题。 */
+function launchStage(t: TFunction, s: string | null): string {
+  switch (s) {
+    case 'starting':
+      return t('home.stage.starting')
+    case 'downloading':
+      return t('home.stage.downloading')
+    case 'launching':
+      return t('home.stage.launching')
+    case 'running':
+      return t('home.stage.running')
+    case 'exited':
+      return t('home.stage.exited')
+    case 'error':
+      return t('home.stage.error')
+    default:
+      return t('home.stage.default')
+  }
+}
+
+function VersionOption({
+  v,
+  active,
+  onSelect
+}: {
+  v: InstalledVersion
+  active: boolean
+  onSelect: () => void
+}): JSX.Element {
+  const { t } = useApp()
+  return (
+    <button
+      onClick={onSelect}
+      className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left no-drag"
+      style={{ background: active ? 'var(--fill-secondary)' : 'transparent' }}
+      onMouseEnter={(e) => {
+        if (!active) e.currentTarget.style.background = 'var(--fill-secondary)'
+      }}
+      onMouseLeave={(e) => {
+        if (!active) e.currentTarget.style.background = 'transparent'
+      }}
+    >
+      <span className="truncate text-[13px] font-medium">{v.id}</span>
+      <span className="chip">{loaderLabel(v.loader, t)}</span>
+    </button>
+  )
+}
+
+function loaderLabel(loader: string | null, t: TFunction): string {
+  if (!loader) return t('home.vanilla')
+  return loader.charAt(0).toUpperCase() + loader.slice(1)
+}
+
+/** MB -> GB，保留一位小数。 */
+function gb(mb: number): string {
+  return (Math.round((mb / 1024) * 10) / 10).toFixed(1)
+}
+
+function pct(part: number, total: number): number {
+  if (total <= 0) return 0
+  return Math.min(100, Math.max(0, (part / total) * 100))
+}

@@ -1,0 +1,4905 @@
+@import 'tailwindcss';
+
+/* ------------------------------------------------------------------ */
+/*  iOS 26 "Liquid Glass" design tokens                               */
+/* ------------------------------------------------------------------ */
+
+:root {
+  color-scheme: light;
+
+  /* --- 窗口控制按钮的默认档（原毛玻璃 / 3D 云母 / 液态玻璃共用）---
+     红色取 **Windows 经典关闭红 #c42b1c** 而非原来的苹果红 #ff453a：
+     本项目已不做 macOS，而 Win10/11 标题栏本来就是这个色，白字 5.7:1。 */
+  --winbtn-radius: 8px;
+  --winbtn-border-width: 0px;
+  --winbtn-hover-bg: var(--fill-secondary);
+  --winbtn-hover-fg: var(--text-primary);
+  --winbtn-danger-bg: #c42b1c;
+  --winbtn-danger-fg: #ffffff;
+
+  /* --- 标题栏翻译状态灯（呼吸灯）---
+     与窗口按钮同一套路：形状 / 材质全吃令牌，每套皮肤各填一份，组件本身不写死任何外形。
+     颜色默认直接复用 --fill-secondary / --text-secondary —— 这两个令牌本身已按皮肤换过，
+     所以 M3 是 secondary-container、GitHub 是 neutral-muted、WinUI 是 accent-soft、
+     我的世界是面板灰，无需为配色再抄一遍。 */
+  --status-pill-radius: var(--radius-full);
+  --status-pill-bg: var(--fill-secondary);
+  --status-pill-shade: none;
+  --status-pill-border-width: 0px;
+  --status-pill-border-color: transparent;
+  --status-pill-shadow: none;
+  --status-pill-fg: var(--text-secondary);
+  --status-pill-pad-x: 8px;
+  --status-pill-pad-y: 2px;
+  /* 灯本体：默认圆点 + 一圈辉光（呼吸时才明显）；方形 / 无辉光由皮肤覆写。 */
+  --dot-radius: 999px;
+  --dot-glow: 0 0 5px var(--dot-color);
+  --dot-glow-weak: 0 0 2px var(--dot-color);
+
+  /* --- 形状 / 材质的**归一化**令牌（跨皮肤同义名）---
+     各皮肤原本各自用私有变量名表达圆角与材质（--gh-radius-control、--wu3-radius-card、
+     --mc-radius、--m3-shape-lg、--control-raised-blur…），名字互不相通，iframe 既读不到
+     也不该去猜。这里统一成一组跨皮肤同义名：每套皮肤各填一份，桥接层再映射成
+     --hc-* 送进沙箱，自定义主页据此自动跟随（见 customhome/constants.ts 的 TOKENS）。
+
+     --radius-control   控件圆角（按钮 / 输入框 / 芯片 / 下拉）
+     --radius-card      卡片与浮层圆角
+     --radius-full      全圆角（药丸 / 开关滑块）
+     --surface-material 材质关键字：glass 磨砂 / mica 云母 / acrylic 亚克力 / solid 实色
+     --surface-blur     卡片背景的实际模糊值，实色皮肤给 none
+     --surface-border-width 描边宽度（我的世界那档是 2px 立体倒角） */
+  --radius-control: 12px;
+  --radius-card: 24px;
+  --radius-full: 999px;
+  --surface-material: glass;
+  --surface-blur: blur(36px) saturate(180%);
+  --surface-border-width: 1px;
+
+  --text-primary: rgba(0, 0, 0, 0.9);
+  --text-secondary: rgba(0, 0, 0, 0.58);
+  --text-tertiary: rgba(0, 0, 0, 0.38);
+
+  /* 这里是基础材质「3D 云母」的令牌：底色接近实心（不追加透明度）+ 面板受光渐变 +
+     倒角亮/暗边 + 接触/中层/环境三层投影，靠这几层做出厚度。
+     它现在只在实验性功能里开启「3D 云母」时才生效；默认界面走文件末尾
+     [data-skin='glass'] 的「原毛玻璃」令牌（半透明磨砂 + 扁平半透明控件）。 */
+  --glass-bg: rgba(250, 251, 253, 0.9);
+  --glass-bg-strong: rgba(255, 255, 255, 0.96);
+  --glass-bg-soft: rgba(238, 241, 247, 0.92);
+  --glass-border: rgba(255, 255, 255, 0.65);
+  --glass-highlight: rgba(255, 255, 255, 0.82);
+  /* 面板自身的受光渐变：凸起 = 上亮下暗，凹陷 = 上暗下亮（.glass-soft 用）。
+     顶端不过亮，避免与 .glass::before 的高光 + 内嵌亮边叠成一片死白；体积感主要靠「下暗」。*/
+  --surface-shade: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.05) 42%, rgba(15, 23, 42, 0.07) 100%);
+  --surface-shade-inset: linear-gradient(180deg, rgba(15, 23, 42, 0.07) 0%, rgba(255, 255, 255, 0.03) 54%, rgba(255, 255, 255, 0.38) 100%);
+  /* 倒角（内嵌上亮 / 下暗）+ 接触、中层、环境三层投影 */
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.07), 0 10px 22px -8px rgba(15, 23, 42, 0.16), 0 30px 60px -22px rgba(15, 23, 42, 0.3);
+
+  /* 控件级云母：控件（标签、次级按钮、输入框、下拉触发器、分栏/分段、选中态）
+     尺寸小，套卡片那套（36–48px 模糊 + 5 段投影）会糊、阴影也会脏，所以单列一套
+     更轻的模糊 + 紧凑的倒角/投影。凸起用 --surface-shade，凹陷用 --surface-shade-inset。*/
+  --control-raised-blur: blur(20px) saturate(170%);
+  --control-well-blur: blur(16px) saturate(150%);
+  --glass-shadow-control: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 10px -4px rgba(15, 23, 42, 0.14);
+  --glass-shadow-well: inset 0 1px 2px rgba(15, 23, 42, 0.1), inset 0 -1px 0 rgba(255, 255, 255, 0.55), 0 1px 1px rgba(15, 23, 42, 0.04);
+  /* 悬停时略微提亮（深色模式下提亮更明显，浅色下更实） */
+  --control-hover-brightness: 1.03;
+
+  /* 主题色「种子」。用户自定义的主题色由渲染层以内联样式写在 --accent-user 上
+     （见 store.tsx），由下面两个令牌转成真正上色的 fill-*。
+     刻意不把 --fill-primary 本身设成内联：内联优先级高于样式表，一旦内联，
+     任何皮肤都改不动它（GitHub 皮肤的 accent.emphasis 就上不了主按钮）。
+     M3 的调色板从 --fill-primary 取种子，行为与之前完全一致。 */
+  --accent-user: #0a84ff;
+  --fill-primary: var(--accent-user);
+  --fill-primary-hover: var(--accent-user);
+  --fill-secondary: rgba(0, 0, 0, 0.06);
+  --fill-secondary-hover: rgba(0, 0, 0, 0.1);
+  --fill-danger: #ff453a;
+  --fill-success: #30d158;
+
+  --chip-bg: rgba(0, 0, 0, 0.05);
+  --divider: rgba(0, 0, 0, 0.08);
+  --scrim: rgba(0, 0, 0, 0.4);
+
+  /* 自定义壁纸：铺在图片上的遮罩，保证前景文字可读。
+     图片本身由渲染层把主进程读出的 data URL 挂到 --wallpaper-image 上
+     （CSP 的 img-src 不含 file:，所以只能走 data:）。 */
+  --wallpaper-scrim: linear-gradient(160deg, rgba(245, 247, 252, 0.42) 0%, rgba(245, 247, 252, 0.2) 45%, rgba(240, 243, 250, 0.46) 100%);
+
+  /* 极简（二维化）模式的纯色表面与背景 */
+  --surface-flat: #ffffff;
+  --bg-flat: #eef0f4;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --text-primary: rgba(255, 255, 255, 0.92);
+  --text-secondary: rgba(255, 255, 255, 0.62);
+  --text-tertiary: rgba(255, 255, 255, 0.4);
+
+  /* 暗色同理：近实心的云母面板 + 受光渐变 + 倒角亮/暗边 + 三层投影；
+     通透玻璃留给 [data-skin='mac']。渐变必须在此覆盖，否则会继承浅色那一套。 */
+  --glass-bg: rgba(36, 36, 48, 0.9);
+  --glass-bg-strong: rgba(46, 46, 60, 0.96);
+  --glass-bg-soft: rgba(28, 28, 38, 0.92);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-highlight: rgba(255, 255, 255, 0.2);
+  --surface-shade: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.015) 46%, rgba(0, 0, 0, 0.3) 100%);
+  --surface-shade-inset: linear-gradient(180deg, rgba(0, 0, 0, 0.34) 0%, rgba(255, 255, 255, 0.008) 54%, rgba(255, 255, 255, 0.08) 100%);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 24px -8px rgba(0, 0, 0, 0.5), 0 32px 64px -24px rgba(0, 0, 0, 0.7);
+  --glass-shadow-control: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 12px -4px rgba(0, 0, 0, 0.5);
+  --glass-shadow-well: inset 0 1px 3px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.06), 0 1px 1px rgba(0, 0, 0, 0.3);
+  --control-hover-brightness: 1.08;
+
+  --fill-secondary: rgba(255, 255, 255, 0.08);
+  --fill-secondary-hover: rgba(255, 255, 255, 0.14);
+  --chip-bg: rgba(255, 255, 255, 0.08);
+  --divider: rgba(255, 255, 255, 0.1);
+  --scrim: rgba(0, 0, 0, 0.55);
+  --wallpaper-scrim: linear-gradient(160deg, rgba(4, 6, 15, 0.52) 0%, rgba(4, 6, 15, 0.32) 45%, rgba(4, 6, 15, 0.58) 100%);
+
+  --surface-flat: #1d1d26;
+  --bg-flat: #101015;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  /* 基础字体栈只放「跟随平台原生的 UI 字体」。
+     不得出现 -apple-system / BlinkMacSystemFont / 'SF Pro Text' / 'PingFang SC' /
+     'Hiragino Sans GB' 这类 macOS 专有字体：所有皮肤（含「液态玻璃」）都沿用这套
+     默认字体栈，写在这里之外的地方也会让部分用户看到非预期的字体。
+     系统级的 system-ui 已能覆盖各平台的默认 UI 字体。 */
+  font-family: 'Segoe UI Variable', 'Segoe UI Variable Text', 'Segoe UI', 'Microsoft YaHei UI',
+    'Microsoft YaHei', system-ui, sans-serif;
+  font-size: 14px;
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* --- Mesh gradient background (iOS-style wallpaper) --- */
+/* 基色即「午夜」预设（默认背景）；其余预设见下方的 data-bg 覆盖。 */
+.app-background {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: linear-gradient(160deg, #04060f 0%, #0b1330 45%, #10101c 100%);
+}
+
+[data-theme='light'] .app-background {
+  background: linear-gradient(165deg, #eef1fa 0%, #e8ecf8 45%, #f2f0fb 100%);
+}
+
+/* 自定义背景预设（data-bg 设置在 <html> 上，故用后代选择器） */
+[data-bg='sunset'] .app-background {
+  background: linear-gradient(160deg, #2a0a14 0%, #7a2a1e 50%, #d4762a 100%);
+}
+[data-bg='forest'] .app-background {
+  background: linear-gradient(160deg, #04120f 0%, #0a2e24 50%, #144d3a 100%);
+}
+[data-bg='rose'] .app-background {
+  background: linear-gradient(160deg, #2a0a1c 0%, #6b1740 50%, #c94d6e 100%);
+}
+[data-bg='mono'] .app-background {
+  background: linear-gradient(160deg, #0d0d10 0%, #1c1c22 50%, #2a2a30 100%);
+}
+
+/* 浅色模式下的预设背景：保持各自色相，但改为浅色调，避免浅色主题配深色底。
+   光斑沿用上面的预设配色（与默认浅色主题同为高饱和柔光），不另做覆盖。 */
+[data-theme='light'][data-bg='sunset'] .app-background {
+  background: linear-gradient(165deg, #fff4ec 0%, #ffe9d9 45%, #ffe2cf 100%);
+}
+[data-theme='light'][data-bg='forest'] .app-background {
+  background: linear-gradient(165deg, #eefaf3 0%, #e4f6ec 45%, #eef9e8 100%);
+}
+[data-theme='light'][data-bg='rose'] .app-background {
+  background: linear-gradient(165deg, #fff0f6 0%, #ffe6f0 45%, #fbeafc 100%);
+}
+[data-theme='light'][data-bg='mono'] .app-background {
+  background: linear-gradient(165deg, #f4f4f6 0%, #ededf0 45%, #e6e6ea 100%);
+}
+
+/* 自定义背景色（设置 → 通用 → 自定义背景色）：`--custom-bg` 由 store 按设置生成
+   （1 色 = 纯色，2 / 3 色 = 指定方向的渐变），这里只负责在开关打开时替换掉预设渐变。
+   选择器写满 data-theme / data-skin 是为了压过浅色预设、皮肤等同样是
+   「属性 + .app-background」的规则；同时**必须放在壁纸规则之前** ——
+   两者特异性相同时靠来源顺序决胜，壁纸（更「上层」的背景）要能盖住它。 */
+:root[data-theme][data-skin][data-custom-bg='on'] .app-background {
+  background: var(--custom-bg);
+}
+
+/* 自定义壁纸（需求 4）：data-wallpaper='on' 时用图片替换上面的预设渐变。
+   图片上再叠一层 --wallpaper-scrim 遮罩保证文字可读；关掉（off / 未设）时
+   这些规则不生效，自动回落到上面的预设底色。
+
+   选择器多写 data-theme / data-skin 两个恒存在的属性，是为了抬高优先级：
+   浅色预设、极简模式、皮肤等规则同样是「属性 + .app-background」，靠来源顺序
+   压制并不可靠，直接压过它们更稳。 */
+:root[data-theme][data-skin][data-wallpaper='on'] .app-background {
+  background: var(--wallpaper-image, none) center / cover no-repeat #04060f;
+}
+:root[data-theme][data-skin][data-wallpaper='on'] .app-background::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--wallpaper-scrim);
+}
+
+/* 背景只保留渐变底色；装饰光斑（.blob）已移除。
+   背景"模糊"由各处玻璃面板的 backdrop-filter 承担，不再靠彩色光斑造氛围。 */
+
+/* --- 像素猫吃鱼加载动画 --- */.catfish-bob {
+  animation: catfish-bob 1.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.catfish-wag {
+  animation: catfish-wag 0.9s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes catfish-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes catfish-wag {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(22deg);
+  }
+  75% {
+    transform: rotate(-22deg);
+  }
+}
+
+/* --- 标题栏翻译状态呼吸灯 ---
+   形状与辉光都走令牌（--dot-radius / --dot-glow），于是随皮肤变：
+   默认圆点带光晕、我的世界是方形像素灯、M3 / GitHub / WinUI / Win10 则不做外发光。 */
+.translate-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--dot-radius, 9999px);
+  background: var(--dot-color);
+  box-shadow: var(--dot-glow, 0 0 5px var(--dot-color));
+  flex: none;
+}
+/* 仅在「翻译中 / 已翻译」时应用：橙色、绿色呼吸闪烁；灰、红两种状态保持静止。 */
+.translate-dot--pulse {
+  animation: translate-dot-pulse 1.5s ease-in-out infinite;
+}
+@keyframes translate-dot-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: var(--dot-glow, 0 0 5px var(--dot-color));
+  }
+  50% {
+    opacity: 0.3;
+    transform: scale(0.78);
+    box-shadow: var(--dot-glow-weak, 0 0 2px var(--dot-color));
+  }
+}
+
+/* 组件样式必须置于 @layer components：未分层样式的层叠优先级高于 Tailwind 的
+   utilities 层，会让 .glass-strong{position:relative} 压过工具类 absolute、
+   让 .btn{border-radius} 压过 rounded-* 等，导致浮层掉进文档流、圆角失效。 */
+@layer components {
+/* --- Surface materials ---
+   组件类只吃令牌，具体材质由 [data-skin] 决定：
+   默认（[data-skin='glass']，原毛玻璃）——半透明底色 + 扁平半透明控件；
+   实验项「3D 云母」——近实心底色 + 一次大半径的 backdrop 模糊（把背景压成
+   一层均匀的「材质底」，而不是像玻璃那样能看清背景）+ 面板受光渐变（--surface-shade）
+   + 顶部高光（.glass::before）+ 倒角亮/暗边 + 接触/中层/环境三层投影
+   （--glass-shadow 的 5 段）。厚度是这几层堆出来的，不靠提高透明度。
+   液态玻璃（[data-skin='mac']）：底色更透、模糊更强、饱和度更高，
+并把 --surface-shade 关掉（见文件末尾），避免变成「半透 + 白雾」的中间态；
+    厚度改由 1px 镜边（双背景渐变）+ 水膜 inset 反光 + 中间碟面来表达。
+    Material Design 3 风格（[data-skin='material']）：实色色调表面 + 层级投影，不吃磨砂。 */
+.glass {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass-bg);
+  backdrop-filter: blur(36px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  /* 圆角改由 --radius-card 驱动，而不是各组件在 JSX 里写 rounded-[24px] / rounded-[26px]。
+     这样令牌才是**真实值**（自定义主页读到的与宿主卡片所见一致），也让基础档也能跟随。 */
+  border-radius: var(--radius-card);
+}
+
+.glass-strong {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(48px) saturate(200%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  border-radius: var(--radius-card);
+}
+
+.glass-soft {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass-bg-soft);
+  backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-control);
+}
+
+/* 3D 的「厚度」来自面板自身被光扫过的明暗，而不是更透。
+   凸面（卡片/弹窗）上亮下暗、凹面（.glass-soft）上暗下亮，两者形成受光对比。
+   必须写在上面 background 简写之后：同优先级下用 background-image 覆盖，
+   否则会被 shorthand 重置为 none。（皮肤里把这两个变量设成 none 即可关闭。） */
+.glass,
+.glass-strong {
+  background-image: var(--surface-shade);
+}
+.glass-soft {
+  background-image: var(--surface-shade-inset);
+}
+
+/* The bright top edge that reads as light catching a glass surface */
+.glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    var(--glass-highlight) 0%,
+    rgba(255, 255, 255, 0) 26%
+  );
+  opacity: 0.6;
+}
+
+/* --- 鼠标光晕：跟随光标、亮度自然递减，并以 screen 混合照亮下方元素 --- */
+.cursor-glow {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 560px;
+  height: 560px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--fill-primary) 24%, transparent) 0%,
+    color-mix(in srgb, var(--fill-primary) 9%, transparent) 42%,
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+  z-index: 9999;
+  will-change: transform;
+  opacity: 0.85;
+}
+
+/* --- Typography helpers --- */
+.display {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.022em;
+}
+.title {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.headline {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.008em;
+}
+.caption {
+  font-size: 12px;
+  color: var(--text-secondary);
+  letter-spacing: 0.01em;
+}
+
+/* 服务器 MOTD（彩色）：净化后的 HTML 片段，仅含 span / b / i / br 与颜色样式。
+   这里统一行高与换行，避免全局样式泄漏影响观感。 */
+.ins-motd {
+  line-height: 1.35;
+}
+.ins-motd span,
+.ins-motd b,
+.ins-motd i,
+.ins-motd u {
+  font-size: inherit;
+}
+
+/* --- Buttons --- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.008em;
+  cursor: pointer;
+  /* 顶部高光 + 柔和内阴影，模拟玻璃表面对环境光的反射 */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.06);
+  transition:
+    transform 100ms ease,
+    background 160ms ease,
+    opacity 160ms ease,
+    box-shadow 160ms ease,
+    filter 160ms ease;
+  -webkit-app-region: no-drag;
+}
+.btn:hover:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.06);
+}
+.btn:active {
+  transform: scale(0.96);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  box-shadow: none;
+}
+.btn-primary {
+  background: var(--fill-primary);
+  color: #fff;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--fill-primary-hover);
+}
+.btn-secondary {
+  /* 底色/材质由下面的「云母控件」段统一给出；悬停只轻微提亮 + 抬高一点投影 */
+  color: var(--text-primary);
+}
+.btn-secondary:hover:not(:disabled) {
+  filter: brightness(var(--control-hover-brightness));
+  box-shadow: var(--glass-shadow-control), 0 2px 6px -2px rgba(15, 23, 42, 0.14);
+}
+.btn-danger {
+  background: var(--fill-danger);
+  color: #fff;
+}
+
+/* --- Chips & inputs --- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  /* 底色/材质由下面的「云母控件」段统一给出 */
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.input {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--text-primary);
+  font-size: 14px;
+  outline: none;
+  user-select: text;
+}
+.input:focus {
+  border-color: var(--fill-primary);
+  /* 保留凹陷的内阴影，再叠一圈聚焦光环 */
+  box-shadow: var(--glass-shadow-well), 0 0 0 3px rgba(10, 132, 255, 0.25);
+}
+/* 带「备注」的下拉触发器（两行：标题 + 备注）：放开 .input 的固定高度，上下留出内边距，
+   让两行有呼吸空间，避免挤成一团（单行选择器仍保持 36px）。 */
+.input.select-2line {
+  height: auto;
+  min-height: 36px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+/* 多行输入：.input 的尺寸是按「单行输入框」定的——固定 height:36px、上下不留内边距，
+   那是为了让单行文字在框内垂直居中。同一套尺寸套到 textarea 上就会出问题：
+   36px 把 rows 撑不开（三行被压成一行），0 的上下内边距又让文字紧贴上沿，
+   看起来就是「光标/文字偏上、框子太扁」。这里只复位多行所需的尺寸，
+   材质（background/border/阴影）仍沿用下面云母凹陷那套，保持与单行输入一致。 */
+textarea.input {
+  height: auto;
+  min-height: 72px;
+  padding: 9px 12px;
+  line-height: 1.5;
+}
+
+/* --- 云母控件 ---
+   把「标签 / 次级按钮 / 输入框 / 下拉触发器 / 分栏(分段) / 选中态」统一成控件级云母：
+   凸起（.mica、.chip、.btn-secondary）：近实心底色 + 小半径 backdrop 模糊 + 受光渐变
+   （上亮下暗）+ 倒角；凹陷（.mica-well、.input）：更实一点 + 内阴影 + 内嵌渐变
+   （上暗下亮），像在面板上「挖」出来的一道槽。
+   皮肤通过覆盖 --control-*-blur 与 --glass-shadow-control|well 改质感；Win10 直接关掉模糊。*/
+.mica,
+.chip,
+.btn-secondary {
+  background-color: var(--glass-bg-strong);
+  background-image: var(--surface-shade);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-control);
+  backdrop-filter: var(--control-raised-blur);
+}
+.mica-well,
+.input {
+  background-color: var(--glass-bg-soft);
+  background-image: var(--surface-shade-inset);
+  border: 1px solid var(--divider);
+  box-shadow: var(--glass-shadow-well);
+  backdrop-filter: var(--control-well-blur);
+}
+
+}
+
+/* --- 带前置图标的输入框 ---
+   图标绝对定位在左内边距里（left-3、15px 宽，占 12~27px），占位文字必须让开 36px。
+   不能只靠 Tailwind 的 pl-9：各皮肤的 `.input` 规则都是**未分层**的，
+   层叠优先级高于 @layer utilities，会把 pl-9 直接压掉——Material 皮肤下
+   （padding: 0 14px）就表现为搜索图标与「热门推荐…」叠在一起。
+   所以这里用同属未分层的 !important 兜住，全应用六个搜索框共用这一个类。 */
+.input-leading-icon {
+  padding-left: 36px !important;
+}
+
+/* --- Scrollbar --- */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--fill-secondary-hover);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-tertiary);
+  background-clip: content-box;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 隐藏滚动条但保留滚动能力：用于横向排布的分栏/标签条（内容超出时仍可滚轮/拖动滚动） */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Electron 由 CSS 交给系统拖动；Tauri 保留鼠标事件给当前主窗口的原生拖动命令。 */
+.titlebar-drag:not([data-hc-tauri-titlebar]) {
+  -webkit-app-region: drag;
+}
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* --- 窗口控制按钮（最小化 / 最大化 / 关闭）---
+   尺寸写死（28×40，够点又不抢戏），**形状与配色全吃令牌**，于是自动随皮肤变：
+   玻璃皮 8px 圆角、WinUI2 / 我的世界直角、GitHub 6px、M3 16px……
+   之前这里是 Tailwind 的 rounded-lg + 内联 #ff453a（苹果红）写死的，
+   于是所有皮肤一律圆角 + 同一档红，与皮肤本身的设计语言对不上。 */
+.winbtn {
+  height: 28px;
+  width: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* 显式声明背景与内边距，不依赖 Tailwind preflight 是否重置 button 的 UA 样式：
+     一旦 preflight 变了，按钮会突然冒出灰底和系统内边距。 */
+  background: transparent;
+  padding: 0;
+  border-radius: var(--winbtn-radius);
+  /* 我的世界那档要 2px 立体倒角，宽度为 0 时这行不产生任何视觉影响 */
+  border: var(--winbtn-border-width, 0) solid transparent;
+  border-color: var(--winbtn-bevel-light, transparent) var(--winbtn-bevel-dark, transparent)
+    var(--winbtn-bevel-dark, transparent) var(--winbtn-bevel-light, transparent);
+  color: var(--text-secondary);
+  cursor: default;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.winbtn:hover {
+  background: var(--winbtn-hover-bg);
+  color: var(--winbtn-hover-fg);
+}
+.winbtn--danger:hover {
+  background: var(--winbtn-danger-bg);
+  color: var(--winbtn-danger-fg);
+  border-color: var(--winbtn-danger-bevel-light, var(--winbtn-bevel-light, transparent))
+    var(--winbtn-danger-bevel-dark, var(--winbtn-bevel-dark, transparent))
+    var(--winbtn-danger-bevel-dark, var(--winbtn-bevel-dark, transparent))
+    var(--winbtn-danger-bevel-light, var(--winbtn-bevel-light, transparent));
+}
+
+/* --- 标题栏翻译状态灯 ---
+   外形同样全吃令牌（见 :root 的 --status-pill-*），于是和窗口按钮一样自动随皮肤变：
+   扁平化 = 半透明药丸；3D 云母 = 控件级云母（受光渐变 + 倒角 + 投影）；
+   液态玻璃 = 近无色小玻璃珠（镜边靠 inset 反光表达，不挂 backdrop-filter —— 小件上
+   模糊几乎看不出来，却要为它多留一个合成层）；M3 = 8px 圆角 chip；
+   GitHub = 带描边的灰标签；WinUI 3 = 4px 描边徽标；WinUI 2 / Win10 = 直角徽标；
+   我的世界 = 2px 立体倒角 + 方形像素灯。 */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+  padding: var(--status-pill-pad-y) var(--status-pill-pad-x);
+  border-radius: var(--status-pill-radius);
+  background-color: var(--status-pill-bg);
+  background-image: var(--status-pill-shade);
+  color: var(--status-pill-fg);
+  /* 拆成三行而不是 border 简写：我的世界的倒角是「四值不同色」，
+     而 border 简写只收一个颜色，写在一起整条声明会被判无效（边框直接消失）。 */
+  border-style: solid;
+  border-width: var(--status-pill-border-width);
+  border-color: var(--status-pill-border-color);
+  box-shadow: var(--status-pill-shadow);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* 3D 云母没有独立的皮肤令牌块（:root 就是它的基线），所以在这里单独给它一份
+   控件级云母外观：受光渐变 + 1px 倒角 + 与 .chip 同一条紧凑投影。 */
+[data-skin='mica'] .status-pill {
+  --status-pill-bg: var(--glass-bg-strong);
+  --status-pill-shade: var(--surface-shade);
+  --status-pill-border-width: 1px;
+  --status-pill-border-color: var(--glass-border);
+  --status-pill-shadow: var(--glass-shadow-control);
+}
+
+/* --- 联机板块（MCTier 移植）局部控件 --- */
+.mp-input {
+  width: 100%;
+  padding: 7px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--divider);
+  background: var(--fill-secondary);
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+  outline: none;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+.mp-input::placeholder {
+  color: var(--text-tertiary, var(--text-secondary));
+  opacity: 0.7;
+}
+.mp-input:focus {
+  border-color: var(--fill-primary);
+  background: var(--fill-secondary-hover);
+}
+.mp-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mp-hotkey {
+  min-width: 118px;
+  padding: 6px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--divider);
+  background: var(--fill-secondary);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+.mp-hotkey:hover {
+  background: var(--fill-secondary-hover);
+}
+
+.mp-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--fill-secondary-hover);
+  outline: none;
+  cursor: pointer;
+}
+.mp-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--fill-primary);
+  border: 2px solid var(--surface-solid, #fff);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  cursor: grab;
+}
+.mp-range::-webkit-slider-thumb:active {
+  cursor: grabbing;
+}
+
+/* --- Reduced motion --- */
+@media (prefers-reduced-motion: reduce) {
+  .catfish-bob,
+  .catfish-wag {
+    animation: none !important;
+  }
+  .translate-dot--pulse {
+    animation: none !important;
+  }
+  .btn {
+    transition: opacity 160ms ease;
+  }
+  .btn:active {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-strong,
+  .glass-soft {
+    backdrop-filter: none;
+    /* 用不透明表面（--surface-flat 不被任何皮肤覆盖）：即使开着「液态玻璃」，
+       「减少透明度」也应当真正变成不透明，而不是留下半透明底色。 */
+    background: var(--surface-flat);
+  }
+  /* 控件同样关掉模糊（保留云母底色与倒角，不影响可读性） */
+  .mica,
+  .mica-well,
+  .chip,
+  .btn-secondary,
+  .input {
+    backdrop-filter: none;
+  }
+}
+
+[data-reduced-motion='true'] .catfish-bob,
+[data-reduced-motion='true'] .catfish-wag {
+  animation: none !important;
+}
+[data-reduced-motion='true'] .translate-dot--pulse {
+  animation: none !important;
+}
+[data-reduced-motion='true'] .btn {
+  transition: opacity 160ms ease;
+}
+[data-reduced-motion='true'] .btn:active {
+  transform: none;
+}
+
+/* --- Utility for safe-area / selectable text --- */
+.selectable {
+  user-select: text;
+}
+
+/* --- 实例列表：屏幕外的卡片跳过布局与绘制 ---
+   实例多时（几十个版本、每张卡还带存档/服务器行）一次挂载会产生近万个节点，
+   Chromium 需要为全部节点做布局/绘制，实测首帧长任务 ~250ms、切换动画掉到 38fps。
+   content-visibility: auto 让视口外的卡片直接跳过这些阶段；contain-intrinsic-size
+   的 auto 关键字会记住实际高度，滚动时不会跳动。 */
+.inst-list > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 200px;
+}
+
+/* --- 主页内存条的键盘焦点环 ---
+   这条内存条本身是 role="slider" 的可聚焦控件（拖动改预留内存），
+   鼠标拖动时不需要焦点环，但键盘 Tab 过来必须能看见落点。 */
+.mem-bar:focus-visible {
+  outline: 2px solid var(--fill-primary);
+  outline-offset: 4px;
+  border-radius: 9999px;
+}
+
+/* --- 版本列表：屏幕外的卡片跳过布局与绘制 ---
+   「资源下载 → 版本」一次渲染 858 张卡片。从安装页返回时列表由 display:none 恢复，
+   Chromium 要为全部卡片做一遍布局 + 绘制（每张还带 backdrop 模糊），
+   实测一次 290ms 长任务。content-visibility: auto 让视口外的卡片跳过这两个阶段；
+   contain-intrinsic-size 的高度按卡片实际高度给（p-3.5 + 36px 图标），滚动时不跳动。 */
+.res-ver-grid > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 66px;
+}
+
+/* 卡片内的小行（存档 / 服务器）不再各做一层 backdrop 模糊：
+   它们的背景就是父卡片的半透明表面，再模糊一次肉眼几乎看不出来，
+   但实例多时会产生数百层模糊，切换页面/滚动时逐帧重算。 */
+.glass .glass-soft,
+.glass-strong .glass-soft {
+  backdrop-filter: none;
+}
+
+/* ------------------------------------------------------------------ */
+/*  普通模式（默认皮肤 glass）：扁平化                                   */
+/*  磨砂玻璃的开销已单独做成实验项「模糊玻璃」（见文件末尾）。默认档直接    */
+/*  走扁平：关闭 backdrop-filter、受光渐变与投影，表面改为实色；          */
+/*  极简模式（[data-mode='minimal']）规则在其后，优先级更高。             */
+/* ------------------------------------------------------------------ */
+:root[data-skin='glass']:not([data-frosted='on']) {
+  /* 自定义主页消费的令牌：与肉眼所见保持一致（实色、无模糊） */
+  --surface-material: solid;
+  --surface-blur: none;
+  /* 控件层同样二维化：去掉凸起/内嵌的受光渐变与投影 */
+  --control-raised-blur: none;
+  --control-well-blur: none;
+  --surface-shade: none;
+  --surface-shade-inset: none;
+  --glass-shadow-control: none;
+  --glass-shadow-well: none;
+}
+
+:root[data-skin='glass']:not([data-frosted='on']) .glass,
+:root[data-skin='glass']:not([data-frosted='on']) .glass-strong,
+:root[data-skin='glass']:not([data-frosted='on']) .glass-soft {
+  background: var(--surface-flat);
+  background-image: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+:root[data-skin='glass']:not([data-frosted='on']) .glass::before {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ */
+/*  极简模式：所有 UI 二维化（去除玻璃模糊、阴影、动态背景与光晕）        */
+/* ------------------------------------------------------------------ */
+[data-mode='minimal'] .app-background {
+  background: var(--bg-flat) !important;
+}
+[data-mode='minimal'] .glass,
+[data-mode='minimal'] .glass-strong,
+[data-mode='minimal'] .glass-soft {
+  background: var(--surface-flat);
+  backdrop-filter: none;
+  border: 1px solid var(--divider);
+  box-shadow: none;
+}
+[data-mode='minimal'] .glass::before {
+  display: none;
+}
+/* 极简模式：控件一并二维化（去掉模糊/投影/受光渐变），回到纯色块 */
+[data-mode='minimal'] .mica {
+  background: var(--surface-flat);
+  background-image: none;
+  border: 1px solid var(--divider);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+[data-mode='minimal'] .mica-well,
+[data-mode='minimal'] .chip,
+[data-mode='minimal'] .btn-secondary,
+[data-mode='minimal'] .input {
+  background: var(--fill-secondary);
+  background-image: none;
+  border: 1px solid var(--divider);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+[data-mode='minimal'] .btn {
+  box-shadow: none;
+}
+[data-mode='minimal'] .cursor-glow {
+  display: none;
+}
+/* 极简模式：所有控件都要扁平化 —— 玻璃高光/卷边、云母受光渐变、卡片与按钮的
+   投影、分隔描边之外的装饰一律抹平，仅保留一根 --divider 描边表达边界。 */
+[data-mode='minimal'] :is(.glass, .glass-strong, .glass-soft, .mica, .mica-well, .chip, .btn, .input) {
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  background-image: none !important;
+}
+[data-mode='minimal'] :is(.glass, .glass-strong, .glass-soft, .mica, .mica-well)::before {
+  display: none !important;
+}
+[data-mode='minimal'] :is(.card, .panel, .section, .modal, .popover, .dropdown, .menu) {
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+[data-mode='minimal'] .btn-primary {
+  box-shadow: none !important;
+}
+
+/* ------------------------------------------------------------------ */
+/*  实验性皮肤 1：液态玻璃（iOS 26 / 27「Liquid Glass」风格）             */
+/*  令牌与文字色定义在文件末尾的「实验性皮肤」段（必须未分层才能压过      */
+/*  :root / body）。这里做的是「液态玻璃」那一层：                        */
+/*    · 纯透明玻璃体：几乎不铺底色，背景完全透出来（强背景模糊 + 提亮 /   */
+/*      增饱和），质感不靠底色，全靠下面两层光；                          */
+/*    · 水的反光（Wet rim）：沿周界一圈略厚、带轻微模糊的润泽高光——       */
+/*      上缘最亮、左缘次之、右缘最淡、下缘一道反向反光，像水膜挂在杯壁；    */
+/*    · 微微凹陷：顶部一道柔内影 + 中心极淡的暗部（环境光遮蔽）+ 底部内侧  */
+/*      反光，让表面读起来是一个浅浅下凹的「碟面」，而不是平铺的玻璃。      */
+/*  仍用 :not([data-mode='minimal']) 让极简优先（它会关掉模糊与阴影）。      */
+/* ------------------------------------------------------------------ */
+/* 只有用户未要求「减少透明度」且不是极简模式时，才启用磨砂 */
+@media (prefers-reduced-transparency: no-preference) {
+  /* 模糊只负责「把背景揉匀」，颜色必须原样透上来。
+     原来这里还挂了一层 brightness(1.08~1.1)：它把背后内容整体提亮，
+     正是「加了点白色」的来源——内容被抬亮 + 填充发白 = 磨砂塑料感。
+     Liquid Glass 的原则是「颜色由背后的内容决定」，所以这里只模糊 + 适度提纯，
+     不再提亮；saturate 也从 190~230% 降到 170~190%（过高会让颜色发糖果、同样塑料）。 */
+  [data-skin='mac']:not([data-mode='minimal']) .glass {
+    backdrop-filter: blur(48px) saturate(180%);
+  }
+  [data-skin='mac']:not([data-mode='minimal']) .glass-strong {
+    backdrop-filter: blur(64px) saturate(190%);
+  }
+  [data-skin='mac']:not([data-mode='minimal']) .glass-soft {
+    backdrop-filter: blur(24px) saturate(170%);
+  }
+  /* 深色玻璃在模糊之后再压一档亮度：烟色底片负责「给字一个落点」，brightness
+     负责收敛背景的动态范围 —— 明亮壁纸（日落橙、白墙照片）先被压到中间调，再被
+     底片压一次，白字才始终落在 4.5:1 以上；深色壁纸本来就在低亮度区，几乎不受影响。
+     配合 saturate 提一档，是为了补回底片吃掉的颜色（玻璃仍要「由背后内容决定颜色」）。 */
+  [data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) .glass {
+    backdrop-filter: blur(48px) saturate(190%) brightness(0.8);
+  }
+  [data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) .glass-strong {
+    backdrop-filter: blur(64px) saturate(200%) brightness(0.78);
+  }
+  [data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) .glass-soft {
+    backdrop-filter: blur(24px) saturate(180%) brightness(0.85);
+  }
+  /* 镜面高光描边（1px）——液态玻璃最有辨识度的一道「镜边」。
+     做法是「填充 → padding-box、高光渐变 → border-box」的双背景：把 1px 边框那一圈留给
+     渐变来画，就能得到一条真正的 1px 渐变边（inset box-shadow 只能做纯色亮边，
+     且左右等亮，做不出 iOS 那种「上缘最亮 → 左右衰减 → 下缘反光」的走向）。
+     --lg-fill 各元素自行指向自己的底色令牌，因此三者共用这一条规则。
+     必须放在这个 media 里：用户要求「减少透明度」时要把表面交回不透明回退，
+     这条规则若写在 media 外（优先级更高）会把那层兜底盖掉。 */
+  [data-skin='mac']:not([data-mode='minimal']) :is(.glass, .glass-strong, .glass-soft) {
+    border-color: transparent;
+    background:
+      linear-gradient(var(--lg-fill), var(--lg-fill)) padding-box,
+      linear-gradient(
+          180deg,
+          var(--lg-rim-glint) 0%,
+          var(--lg-rim-top) 3%,
+          var(--lg-rim-side) 15%,
+          var(--lg-rim-low) 46%,
+          var(--lg-rim-side) 78%,
+          var(--lg-rim-bottom) 100%
+        )
+        border-box;
+  }
+}
+/* 水的反光：沿周界一圈略厚、带轻微模糊的润泽高光——上缘最亮、左缘次之、
+   右缘最淡、下缘一道反向反光（像水膜挂在杯壁，而非干玻璃的硬边）。
+   后两段是「微微凹陷」：顶部一道柔内影（表面向下弯折的起点）+ 底部内侧反光
+   （远端唇口把光反回来），与 ::after 的中心暗部合起来形成浅浅的「碟面」。 */
+/* 镜边渐变的四档取样在文件末尾的令牌段定义：
+   顶部聚光最亮 → 左右侧光快速衰减 → 中段几乎只剩底色 → 底部一道反向反光。
+   这样才像「光扫过一块有厚度的玻璃」，而不是四边同亮的一条白框。 */
+[data-skin='mac']:not([data-mode='minimal']) .glass {
+  --lg-fill: var(--glass-bg);
+}
+[data-skin='mac']:not([data-mode='minimal']) .glass-strong {
+  --lg-fill: var(--glass-bg-strong);
+}
+[data-skin='mac']:not([data-mode='minimal']) .glass-soft {
+  --lg-fill: var(--glass-bg-soft);
+}
+/* 水膜反光（inset）：比上面那道镜边更「湿」的一层——沿周界的柔光 + 表面的微折射。
+   顶部柔内影是光线在玻璃上沿折弯的起点，底部内侧反光把远端唇口的光弹回来，
+   两者合起来让表面读起来「有厚度的一块玻璃」，而不是一张平铺的半透明膜。 */
+[data-skin='mac']:not([data-mode='minimal']) :is(.glass, .glass-strong) {
+  box-shadow:
+    /* 边缘透镜（lensing）：Liquid Glass 的辨识度不在「糊」，而在边缘把光**折弯**——
+       1px 镜边之内紧贴一圈暗线 + 一圈向外柔化的暗环，是玻璃厚度造成的内缘暗化。
+       这一对是面板「立体」的支点，也是白色镜边在浅色背景上唯一还能被看见的原因
+       （纯白镜边压在明亮壁纸上是隐形的，必须靠内侧这道暗线把轮廓描出来）。 */
+    inset 0 0 0 1px rgba(15, 23, 42, 0.16),
+    inset 0 0 12px -2px rgba(15, 23, 42, 0.1),
+    /* 顶缘聚光 + 左右侧光衰减：光从上方掠过，越靠边越弱 */
+    inset 0 1px 1px rgba(255, 255, 255, 0.7),
+    inset 1.5px 0 2px -1px rgba(255, 255, 255, 0.34),
+    inset -1.5px 0 2px -1px rgba(255, 255, 255, 0.14),
+    /* 底部内侧反光：远端唇口把光弹回来，与顶部内影一起构成「浅浅的碟面」 */
+    inset 0 -1px 1px rgba(255, 255, 255, 0.5),
+    inset 0 12px 20px -14px rgba(15, 23, 42, 0.14),
+    inset 0 -14px 22px -18px rgba(255, 255, 255, 0.34),
+    var(--glass-shadow);
+}
+[data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) :is(.glass, .glass-strong) {
+  box-shadow:
+    /* 深色下玻璃本当更暗：内缘暗线要足够重，才压得住明亮的烟雾底片边缘 */
+    inset 0 0 0 1px rgba(0, 0, 0, 0.4),
+    inset 0 0 14px -2px rgba(0, 0, 0, 0.34),
+    inset 0 1px 1px rgba(255, 255, 255, 0.42),
+    inset 1.5px 0 2px -1px rgba(255, 255, 255, 0.17),
+    inset -1.5px 0 2px -1px rgba(255, 255, 255, 0.07),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.16),
+    inset 0 12px 20px -14px rgba(0, 0, 0, 0.5),
+    inset 0 -14px 22px -18px rgba(255, 255, 255, 0.1),
+    var(--glass-shadow);
+}
+/* 越大的玻璃体越「厚」：Liquid Glass 在变大（侧栏 / 弹窗 / 下拉）时折射更明显、
+   投影更深，用来把浮层与内容层的卡片区分开。小件（.glass-soft）保持最薄。 */
+[data-skin='mac']:not([data-mode='minimal']) .glass-strong {
+  box-shadow:
+    inset 0 0 0 1px rgba(15, 23, 42, 0.2),
+    inset 0 0 16px -2px rgba(15, 23, 42, 0.12),
+    inset 0 1px 1px rgba(255, 255, 255, 0.78),
+    inset 1.5px 0 3px -1px rgba(255, 255, 255, 0.36),
+    inset -1.5px 0 3px -1px rgba(255, 255, 255, 0.14),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.52),
+    inset 0 18px 30px -18px rgba(15, 23, 42, 0.2),
+    inset 0 -20px 32px -22px rgba(255, 255, 255, 0.38),
+    var(--glass-shadow);
+}
+[data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) .glass-strong {
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.46),
+    inset 0 0 18px -2px rgba(0, 0, 0, 0.4),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.07),
+    inset 0 1px 1px rgba(255, 255, 255, 0.46),
+    inset 1.5px 0 3px -1px rgba(255, 255, 255, 0.18),
+    inset -1.5px 0 3px -1px rgba(255, 255, 255, 0.07),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.16),
+    inset 0 18px 30px -18px rgba(0, 0, 0, 0.6),
+    inset 0 -20px 32px -22px rgba(255, 255, 255, 0.12),
+    var(--glass-shadow);
+}
+/* 水膜的润泽（::before）：顶部一层极淡内发光，越往下越透明——像杯壁上挂着
+   的一层水膜，而不是平涂的白雾。大面板才叠；行内小条见下方单独处理。 */
+[data-skin='mac']:not([data-mode='minimal']) :is(.glass, .glass-strong)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  /* 左上角一枚椭圆镜面聚光（光源在左上方、掉进玻璃表面），再叠一道贴顶的水膜光。
+     角上的聚光比「整条顶边一样亮」更像真实反光：它是局部的高亮，会随面板尺寸拉伸。 */
+  background:
+    radial-gradient(140% 96% at 14% -18%, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 26%);
+  opacity: 0.55;
+}
+/* 中间微微凹陷（::after）：中心一层极淡的暗部（环境光遮蔽）向四周淡出，让
+   表面读起来向下凹；再叠一道底部内侧反光，强化「浅浅的碟面」曲率。
+   （此处不再用 screen 混合——凹陷需要压暗中心，而非提亮。） */
+[data-skin='mac']:not([data-mode='minimal']) :is(.glass, .glass-strong)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(78% 68% at 50% 44%, rgba(15, 23, 42, 0.12) 0%, rgba(15, 23, 42, 0) 74%),
+    radial-gradient(120% 76% at 50% 120%, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 62%);
+  opacity: 0.85;
+}
+[data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) :is(.glass, .glass-strong)::after {
+  background:
+    radial-gradient(78% 68% at 50% 44%, rgba(0, 0, 0, 0.32) 0%, rgba(0, 0, 0, 0) 74%),
+    radial-gradient(120% 76% at 50% 120%, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 60%);
+}
+/* 行内小条（.glass-soft，如首页「版本目录」那一行）本身很矮：只保留一道细顶边
+   的水反光与极轻的膜光，不叠中心凹陷（太小会糊），避免糊成白块、与所在大面板割裂。 */
+[data-skin='mac']:not([data-mode='minimal']) .glass-soft {
+  box-shadow:
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.55),
+    inset 0 -1px 1.5px -0.25px rgba(255, 255, 255, 0.2);
+}
+[data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) .glass-soft {
+  box-shadow:
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.2),
+    inset 0 -1px 1.5px -0.25px rgba(255, 255, 255, 0.08);
+}
+/* 面板内的小行（.glass-soft）：改成嵌在面板上的「凹槽」——
+   浅色半透明不叠浅色半透明（Apple 的材质规则：可读性会塌），
+   所以嵌在大面板里的这一档换一份填充与内影：顶部压一道内影、底缘留一条反光。 */
+[data-skin='mac']:not([data-mode='minimal']) :is(.glass, .glass-strong) .glass-soft {
+  --lg-fill: var(--lg-inset-fill);
+  box-shadow: var(--lg-inset-shadow);
+}
+/* 凹槽不挂「水膜」顶光：那是凸起表面的语言，加回去又会读成一块浮起来的白片 */
+[data-skin='mac']:not([data-mode='minimal']) :is(.glass, .glass-strong) .glass-soft::before {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.06) 0%, rgba(255, 255, 255, 0) 52%);
+  opacity: 0.5;
+}
+[data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) :is(.glass, .glass-strong) .glass-soft::before {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.22) 0%, rgba(255, 255, 255, 0) 52%);
+  opacity: 0.6;
+}
+
+[data-skin='mac']:not([data-mode='minimal']) .glass-soft::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 60%);
+  opacity: 0.4;
+}
+
+/* 文字光晕：玻璃面板里的所有文字都带一圈极淡的同向光晕（亮主题白晕 / 深色黑晕），
+   靠 --lg-text-halo 在令牌段分档，随明暗自动反向。
+   为什么不是给面板加底色：底色会连背景一起糊掉、把玻璃变成塑料；光晕只作用在字形
+   周围 1~4px，既把字的局部对比拉起来，又不改变「颜色由背后内容决定」的原则。
+   text-shadow 会继承给面板内的所有后代（按钮 / 芯片 / 图标文字一起受益）。 */
+[data-skin='mac']:not([data-mode='minimal']) :is(.glass, .glass-strong, .glass-soft) {
+  text-shadow: var(--lg-text-halo);
+}
+/* 主按钮 / 危险按钮自带实色底，白字不需要光晕，加回去反而在字缘起毛边 */
+[data-skin='mac']:not([data-mode='minimal'])
+  :is(.glass, .glass-strong, .glass-soft)
+  :is(.btn-primary, .btn-danger) {
+  text-shadow: none;
+}
+
+/* 分段控件改胶囊形：iOS 的液态玻璃分段（Segmented）是「胶囊槽 + 胶囊选中块」，
+   选中的那块像一颗独立的小玻璃珠嵌在槽里。只改 Segmented（.mica-well）这一处，
+   不动侧栏滑块与行内小按钮上的 .mica。未分层，压得过 @layer components 里的
+   rounded-xl / rounded-lg 工具类。 */
+[data-skin='mac']:not([data-mode='minimal']) .mica-well,
+[data-skin='mac']:not([data-mode='minimal']) .mica-well > button,
+[data-skin='mac']:not([data-mode='minimal']) .mica-well .mica {
+  border-radius: 999px;
+}
+/* 分栏（Segmented）：这里只有「沟」（槽）与「珠」（选中项）两个角色。
+   .mica-well 在本皮肤里唯一的用途就是分栏，所以可以单独把两者做成液态玻璃：
+   · 沟 = 一道**凹**下去的玻璃槽：上缘内阴影定形 + 下缘一道反光 + 外缘一圈镜边；
+   · 珠 = 压在沟里的一滴水：近乎无色的半透明填充（让背后被模糊的背景透上来）
+     + 顶缘聚光镜边 + 抬起投影。
+   填充刻意不用 --fill-secondary*：那是中性灰实心色，正是「塑料条」读感的来源。 */
+[data-skin='mac']:not([data-mode='minimal']) .mica-well {
+  --lg-fill: var(--lg-trough-fill);
+}
+[data-skin='mac']:not([data-mode='minimal']) .mica-well .mica {
+  --lg-fill: var(--lg-bead-fill);
+}
+/* 镜边 / 内影只在「未要求减少透明度」时画，避免与极简 / 减少透明度的实色回退打架。 */
+@media (prefers-reduced-transparency: no-preference) {
+  [data-skin='mac']:not([data-mode='minimal']) .mica-well {
+    border-color: transparent;
+    background:
+      linear-gradient(var(--lg-fill), var(--lg-fill)) padding-box,
+      linear-gradient(var(--lg-trough-ring), var(--lg-trough-ring)) border-box;
+    box-shadow:
+      inset 0 1px 2px rgba(15, 23, 42, 0.14),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.5);
+  }
+  [data-skin='mac']:not([data-mode='minimal']) .mica-well .mica {
+    border-color: transparent;
+    background:
+      linear-gradient(var(--lg-fill), var(--lg-fill)) padding-box,
+      linear-gradient(
+          180deg,
+          var(--lg-rim-top) 0%,
+          var(--lg-rim-side) 16%,
+          var(--lg-rim-low) 50%,
+          var(--lg-rim-side) 84%,
+          var(--lg-rim-bottom) 100%
+        )
+        border-box;
+    /* 顶缘聚光 + 底部反光 + 抬起投影。这里刻意不再叠 var(--glass-shadow-control)
+       —— 那是普通模式「云母控件」的一整套上亮下暗内影，正是塑料感的来源。
+       珠子「糊成白块」只来自 --lg-bead-fill（白色实心量），镜边本身正是液态玻璃的
+       辨识度所在，所以要压的只有填充，镜边保持与大面板一致的 --lg-rim-* 满强度。 */
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.55),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.35),
+      0 6px 14px -8px rgba(15, 23, 42, 0.5);
+  }
+  [data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) .mica-well {
+    box-shadow:
+      inset 0 1px 2px rgba(0, 0, 0, 0.3),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.1);
+  }
+  [data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) .mica-well .mica {
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.28),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.12),
+      0 6px 14px -8px rgba(0, 0, 0, 0.6);
+  }
+
+  /* 标题栏状态灯：一颗缩小的玻璃珠。填充刻意压得很低（同分栏选中珠的道理：
+     小件上高白填充只会读成一块白色），形靠一圈 inset 反光 + 极淡的抬起投影来立。 */
+  [data-skin='mac']:not([data-mode='minimal']) .status-pill {
+    --status-pill-bg: rgba(255, 255, 255, 0.1);
+    --status-pill-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.5),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.28),
+      0 2px 8px -4px rgba(15, 23, 42, 0.35);
+  }
+  [data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) .status-pill {
+    --status-pill-bg: rgba(255, 255, 255, 0.06);
+    --status-pill-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.24),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.12),
+      0 2px 8px -4px rgba(0, 0, 0, 0.5);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  纯 CSS 3D 玩家模型（默认主页）：缓慢自转，展示皮肤与帽子外层。        */
+/* ------------------------------------------------------------------ */
+.player3d-spin {
+  /* 性能：用 steps() 把逐帧连续旋转离散化。模型是 preserve-3d 的一堆立方体面，
+    连续旋转会让整个 3D 场景每帧重新光栅化（实测把启动页拖到 ~38–54fps）。
+    默认 1080 步 / 18 秒 = 每帧转 1/3°（60Hz），与连续旋转观感一致但无需逐帧重绘，
+    实测稳定 60fps、零长帧。 */
+  animation: player3d-spin 18s steps(1080, end) infinite;
+}
+
+/* 磨砂类皮肤（模糊玻璃 / 3D 云母）：模型每次重绘都会连带玻璃做一次 backdrop
+   重模糊，60Hz 会把界面压到 ~40fps；降到 30Hz（每步 0.66°）即可稳定 60fps，
+   肉眼几乎看不出与 60Hz 的差别。 */
+:root[data-frosted='on'] .player3d-spin,
+:root[data-skin='mica'] .player3d-spin {
+  animation-timing-function: steps(540, end);
+}
+
+/* 液态玻璃：模糊层更厚（48–64px + 高饱和），降到 20Hz（每步 1°）稳定 60fps。 */
+:root[data-skin='mac'] .player3d-spin {
+  animation-timing-function: steps(360, end);
+}
+@keyframes player3d-spin {
+  from {
+    transform: rotateX(-8deg) rotateY(0deg);
+  }
+  to {
+    transform: rotateX(-8deg) rotateY(360deg);
+  }
+}
+/* 减少动态效果 / 极简下不自转，避免无谓重绘。 */
+[data-reduced-motion='true'] .player3d-spin,
+[data-mode='minimal'] .player3d-spin {
+  animation: none;
+  transform: rotateX(-8deg) rotateY(-28deg);
+}
+
+/* ------------------------------------------------------------------ */
+/*  实验性皮肤 2：Win10 桌面                                            */
+/*  令牌与字体同样定义在文件末尾；这里处理同层可见的扁平化与桌面样式。     */
+/* ------------------------------------------------------------------ */
+[data-skin='win10'] .app-background {
+  display: none;
+}
+[data-skin='win10'] .glass,
+[data-skin='win10'] .glass-strong,
+[data-skin='win10'] .glass-soft {
+  background: var(--glass-bg);
+  backdrop-filter: none;
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+[data-skin='win10'] .glass::before {
+  display: none;
+}
+[data-skin='win10'] .cursor-glow {
+  display: none;
+}
+
+/* --- Win10 桌面 --- */
+.win10-desktop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+}
+.win10-wallpaper {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(125% 125% at 16% 6%, #2f8fe0 0%, #0b63b8 42%, #063a75 100%);
+}
+/* 桌面模式兼容自定义背景：设了自定义壁纸时用图片替换蓝色预设，
+   并隐藏斜向光带装饰，避免糊在照片上。 */
+:root[data-theme][data-skin][data-wallpaper='on'] .win10-wallpaper {
+  background: var(--wallpaper-image, none) center / cover no-repeat #04060f;
+}
+:root[data-theme][data-skin][data-wallpaper='on'] .win10-wallpaper::before {
+  display: none;
+}
+.win10-wallpaper::before {
+  content: '';
+  position: absolute;
+  inset: -25%;
+  transform: rotate(-8deg);
+  background: linear-gradient(
+    112deg,
+    rgba(255, 255, 255, 0.16) 0 10%,
+    transparent 10% 24%,
+    rgba(255, 255, 255, 0.1) 24% 33%,
+    transparent 33% 100%
+  );
+}
+.win10-wallmark {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 260px;
+  height: 260px;
+  transform: translate(-50%, -50%);
+  opacity: 0.13;
+  filter: invert(1) brightness(1.6);
+  pointer-events: none;
+}
+.win10-icons {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  bottom: 62px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(auto-fill, 98px);
+  gap: 4px;
+  align-content: start;
+}
+.win10-icon {
+  width: 88px;
+  height: 94px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  cursor: default;
+}
+.win10-icon:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.win10-icon.is-selected {
+  background: var(--win10-select);
+  border-color: rgba(255, 255, 255, 0.48);
+}
+.win10-icon-tile {
+  width: 46px;
+  height: 46px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: var(--win10-tile);
+  border: 1px solid var(--win10-tile-border);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+.win10-icon-label {
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--win10-label);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+  word-break: break-all;
+}
+.win10-taskbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9000;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  color: #fff;
+  background: var(--win10-taskbar);
+  backdrop-filter: blur(18px) saturate(140%);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.win10-task-btn {
+  height: 40px;
+  min-width: 42px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 3px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.win10-task-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.win10-task-btn.is-active {
+  background: rgba(255, 255, 255, 0.18);
+  border-bottom-color: #60cdff;
+}
+.win10-task-label {
+  font-size: 12px;
+  max-width: 130px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.win10-tray {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 6px;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: right;
+}
+.win10-startmenu {
+  position: absolute;
+  left: 8px;
+  bottom: 56px;
+  z-index: 9500;
+  width: 400px;
+  max-height: 66vh;
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: 6px;
+  color: var(--win10-text);
+  background: var(--win10-surface);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 -4px 28px rgba(0, 0, 0, 0.4);
+}
+.win10-startitem {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 4px;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.win10-startitem:hover {
+  background: var(--win10-hover);
+}
+.win10-window {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 6px;
+  color: var(--win10-text);
+  background: var(--win10-surface);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.42);
+}
+.win10-titlebar {
+  flex: 0 0 auto;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 10px;
+  color: var(--win10-text);
+  background: var(--win10-titlebar);
+}
+.win10-titlebar.is-draggable {
+  cursor: default;
+}
+.win10-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.win10-controls {
+  margin-left: auto;
+  display: flex;
+  height: 100%;
+}
+.win10-ctl {
+  width: 44px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.win10-ctl:hover {
+  background: var(--win10-hover);
+}
+.win10-ctl.is-close:hover {
+  background: var(--win10-close-hover);
+  color: #fff;
+}
+.win10-body {
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+}
+
+/* ==================================================================== */
+/*  实验性皮肤：令牌与字体                                               */
+/*                                                                      */
+/*  :root / [data-theme='dark'] / body 都是未分层样式，而未分层样式的     */
+/*  层叠优先级高于任何 @layer，因此皮肤要覆盖它们，自身也必须未分层。     */
+/*  本文件里 @layer components 只包到上面的组件类为止，这一整段都在层外， */
+/*  并且刻意排在 :root 之后（靠来源顺序取胜，不依赖 !important）。       */
+/*  调整顺序或挪进 @layer 都会让皮肤失效。                              */
+/* ==================================================================== */
+
+/* --- 原毛玻璃（默认界面）：半透明磨砂观感 ---
+   默认 experimental='off' 就映射到这套皮肤（见 renderer/store：off → data-skin='glass'）。
+   只换材质令牌，不动字体/布局：底色更透（0.52/0.64/0.34）、只留一层大半径背景模糊，
+   并关掉 3D 云母的受光渐变与倒角/厚投影（控件也一并退回扁平半透明，见下方控件复位）。 */
+[data-skin='glass'] {
+  --glass-bg: rgba(255, 255, 255, 0.52);
+  --glass-bg-strong: rgba(255, 255, 255, 0.64);
+  --glass-bg-soft: rgba(255, 255, 255, 0.34);
+  --glass-border: rgba(255, 255, 255, 0.6);
+  --glass-highlight: rgba(255, 255, 255, 0.8);
+  --glass-shadow: 0 24px 60px -24px rgba(15, 23, 42, 0.35);
+  --surface-shade: none;
+  --surface-shade-inset: none;
+}
+
+[data-skin='glass'][data-theme='dark'] {
+  --glass-bg: rgba(28, 28, 36, 0.5);
+  --glass-bg-strong: rgba(32, 32, 42, 0.62);
+  --glass-bg-soft: rgba(24, 24, 32, 0.34);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-highlight: rgba(255, 255, 255, 0.2);
+  --glass-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.65);
+}
+
+/* --- 液态玻璃（iOS 26/27 Liquid Glass 风格）：不换字体 ---
+   注意：本皮肤不使用苹方等任何替代字体，沿用启动器默认字体栈。
+   玻璃体「纯透明」：几乎不铺底色，背景完全透出来；质感与厚度全靠边缘的
+   水的反光 + 中间微微凹陷的碟面来表达（见上方皮肤段），不叠加普通模式的
+   受光渐变（--surface-shade 关掉）。 */
+[data-skin='mac'] {
+  /* 文字色比默认档更「实」一档：玻璃只负责把背景揉匀，不负责给字兜底，
+     所以对比度必须从文字本身与下面那层薄底片里来（0.6/0.32 在明亮壁纸上
+     会把次级 / 三级文字洗没，实测 12px 说明文字在照片壁纸上几乎读不出来）。 */
+  --text-primary: rgba(0, 0, 0, 0.92);
+  --text-secondary: rgba(60, 60, 67, 0.68);
+  --text-tertiary: rgba(60, 60, 67, 0.46);
+
+  /* 文字外一圈极淡的同向光晕（亮主题用白晕）：玻璃上方的字没有实底，
+     光晕是唯一能随内容走的局部对比增强，比整体抬高面板不透明度更贴近
+     Liquid Glass「背景决定颜色」的原则。 */
+  --lg-text-halo: 0 1px 1px rgba(255, 255, 255, 0.62), 0 0 3px rgba(255, 255, 255, 0.4);
+
+  /* 镜边渐变（见上方皮肤段的双背景写法）取样点：
+     顶部一道锐利的聚光（glint）→ 顶缘 → 左右侧光快速衰减 → 中段几乎只剩底色 →
+     底部一道反向反光。光是点光源，落到玻璃上缘是一条锐利高光，缺了最亮的那一小段
+     就会糊成一条均匀白边，读不出「光扫过一块有厚度的玻璃」。 */
+  --lg-rim-glint: rgba(255, 255, 255, 1);
+  --lg-rim-top: rgba(255, 255, 255, 0.86);
+  --lg-rim-side: rgba(255, 255, 255, 0.34);
+  --lg-rim-low: rgba(255, 255, 255, 0.08);
+  --lg-rim-bottom: rgba(255, 255, 255, 0.72);
+
+  /* 分栏控件的沟与珠（见上方皮肤段）：刻意用近乎无色的白，不用 --fill-secondary*
+     那样的中性灰——灰实心填色会让控件读成一根塑料条，透出背景才是玻璃。
+     镜边仍用大面板的 --lg-rim-*（镜边是液态玻璃的辨识度，不能降）；
+     珠子糊成白块只源于下面这层白色填充，所以只有它一路压到近乎为零（.28 → .014），
+     珠子完全交给镜边 + 内高光 + 抬起投影来立形。 */
+  --lg-trough-fill: rgba(255, 255, 255, 0.1);
+  --lg-trough-ring: rgba(255, 255, 255, 0.34);
+  --lg-bead-fill: rgba(255, 255, 255, 0.014);
+
+  /* 面板内的小行（版本目录 / 内存条 / 设置行）：做成「凹槽」而不是第二层浅玻璃。
+     浅色半透明叠浅色半透明会让可读性塌掉（Apple 的材质规则），所以嵌在大面板里的
+     .glass-soft 改挖深一点、顶部压一道内影、底缘留一条反光，读成面板上的浅槽。 */
+  --lg-inset-fill: rgba(15, 23, 42, 0.055);
+  --lg-inset-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.14),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.45);
+
+  /* 玻璃体：仍近乎纯透明，只把底片从 0.06 抬到 0.10 —— 亮主题下深色文字需要的
+     是「更亮一点的底」，白色底片正好；再高就会在彩色背景上读成奶白板。
+     深色壁纸的兜底交给 --wallpaper-scrim（见 :root），不靠这里堆白。 */
+  --glass-bg: rgba(255, 255, 255, 0.1);
+  --glass-bg-strong: rgba(255, 255, 255, 0.14);
+  --glass-bg-soft: rgba(255, 255, 255, 0.07);
+  /* 基础描边压到极淡：真正的边缘由「水的反光」（inset 高光）定义，避免双层亮边 */
+  --glass-border: rgba(255, 255, 255, 0.28);
+  --glass-highlight: rgba(255, 255, 255, 0.98);
+  /* 悬浮投影：单层大半径柔影（不加「贴边」的紧致层——那会在面板下方 / 卡片间隙
+     形成一道明显的暗带，见实例页卡片间距很小时的观感）。 */
+  --glass-shadow: 0 30px 76px -28px rgba(15, 23, 42, 0.5);
+  --surface-shade: none;
+  --surface-shade-inset: none;
+  /* 控件不用普通模式那套不透明的「云母控件」（见下方控件复位），只留悬停提亮 */
+  --control-hover-brightness: 1.02;
+
+  --fill-secondary: rgba(120, 120, 128, 0.12);
+  --fill-secondary-hover: rgba(120, 120, 128, 0.2);
+  --divider: rgba(60, 60, 67, 0.14);
+  --scrim: rgba(0, 0, 0, 0.34);
+}
+
+[data-skin='mac'][data-theme='dark'] {
+  --text-primary: rgba(248, 248, 250, 0.97);
+  --text-secondary: rgba(238, 238, 247, 0.74);
+  --text-tertiary: rgba(238, 238, 247, 0.52);
+
+  /* 深色下光晕反向：黑晕把白字从明亮区域里「抠」出来。
+     这是深色玻璃能扛住明亮壁纸的最后一道保险。 */
+  --lg-text-halo: 0 1px 2px rgba(0, 0, 0, 0.5), 0 0 4px rgba(0, 0, 0, 0.32);
+
+  /* 深色下镜边暗一档：亮边依旧是「白」，但强度压低，否则会盖过内容 */
+  --lg-rim-glint: rgba(255, 255, 255, 0.62);
+  --lg-rim-top: rgba(255, 255, 255, 0.44);
+  --lg-rim-side: rgba(255, 255, 255, 0.15);
+  --lg-rim-low: rgba(255, 255, 255, 0.05);
+  --lg-rim-bottom: rgba(255, 255, 255, 0.24);
+
+  /* 沟是「凹」、珠是「凸」：深色下沟压暗、珠略亮，两者的明暗关系才立得住；
+     继续用 near-zero 白填充会让选中的珠子在明亮背景上直接消失。 */
+  --lg-trough-fill: rgba(6, 8, 14, 0.34);
+  --lg-trough-ring: rgba(255, 255, 255, 0.18);
+  --lg-bead-fill: rgba(255, 255, 255, 0.1);
+
+  --lg-inset-fill: rgba(0, 0, 0, 0.24);
+  --lg-inset-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.45),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.08);
+
+  /* 深色玻璃必须「变暗」而不是「提亮」。
+     原来的 white 0.045 只是给背景加一层白雾：背景一亮（日落橙、照片壁纸），
+     白字就贴在浅底上，实测对比度掉到 3:1 上下。真实的深色玻璃是一层烟色底片，
+     把任何背景都压到同一个亮度区间里，文字才有稳定的落点。
+     0.46 仍然透得过去一半以上的背景，不至于变成实心面板。 */
+  --glass-bg: rgba(10, 12, 20, 0.46);
+  --glass-bg-strong: rgba(12, 14, 24, 0.56);
+  --glass-bg-soft: rgba(10, 12, 20, 0.38);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-highlight: rgba(255, 255, 255, 0.4);
+  --glass-shadow: 0 30px 76px -28px rgba(0, 0, 0, 0.72);
+  --surface-shade: none;
+  --surface-shade-inset: none;
+  --control-hover-brightness: 1.06;
+
+  --fill-secondary: rgba(120, 120, 128, 0.24);
+  --fill-secondary-hover: rgba(120, 120, 128, 0.32);
+  --divider: rgba(235, 235, 245, 0.14);
+  --scrim: rgba(0, 0, 0, 0.5);
+}
+
+/* --- 卡片投影与浮层投影分离（通透皮肤） ---
+   液态玻璃 / 原毛玻璃都是「通透」皮肤：卡片（.glass）首尾相接时（设置页 16px、
+   首页网格 20px、实例页 / 资源下载页等），大半径投影会越过间隙落到下一张卡片背后，
+   被下一张卡片的 backdrop-filter 在顶边截成一道硬边（见设置页红框处）。
+   这里统一把 .glass 的投影收成「能在常见间隙内衰减完」的收敛投影：向下约 12px 处
+   淡出为 0、左右不外溢（spread = -blur/2），因此既不会越过间隙、也不会被列表容器的
+   overflow 裁到。浮层（.glass-strong：弹窗 / 下拉 / 右键菜单 / 侧栏）仍保留大半径
+   悬浮投影。做法是直接在各元素上覆盖 --glass-shadow 令牌（不改 box-shadow 规则），
+   并在 .glass-strong 上显式写回大投影，避免其嵌套在 .glass 内时被外层值带偏。 */
+[data-skin='mac'] .glass {
+  /* 紧贴下缘的接触阴影 + 收敛的环境投影。
+     只有大半径柔影时，卡片看起来是「浮在背景上的一张纸」；补一道 2px 的接触暗带，
+     它才真正落在桌面上 —— 这是立体感里最便宜也最有效的一层。 */
+  --glass-shadow: 0 1px 2px rgba(15, 23, 42, 0.14), 0 12px 28px -14px rgba(15, 23, 42, 0.45);
+}
+[data-skin='mac'][data-theme='dark'] .glass {
+  --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 12px 28px -14px rgba(0, 0, 0, 0.62);
+}
+[data-skin='glass'] .glass {
+  --glass-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.38);
+}
+[data-skin='glass'][data-theme='dark'] .glass {
+  --glass-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.6);
+}
+[data-skin='mac'] .glass-strong {
+  --glass-shadow: 0 2px 6px -2px rgba(15, 23, 42, 0.18), 0 30px 76px -28px rgba(15, 23, 42, 0.5);
+}
+[data-skin='mac'][data-theme='dark'] .glass-strong {
+  --glass-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.5), 0 30px 76px -28px rgba(0, 0, 0, 0.72);
+}
+[data-skin='glass'] .glass-strong {
+  --glass-shadow: 0 24px 60px -24px rgba(15, 23, 42, 0.35);
+}
+[data-skin='glass'][data-theme='dark'] .glass-strong {
+  --glass-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.65);
+}
+
+/* --- 通透皮肤的控件复位（液态玻璃 / 原毛玻璃[默认]） ---
+   这两套皮肤都是通透风格，3D 云母那套不透明的「云母控件」（实心底色 + 倒角 + 投影）
+   会让标签、次级按钮、输入框、分栏变成一个个实心白块，与通透感冲突。这里把控件退回
+   扁平半透明填充（= 上云母之前的观感），让整块皮肤一致。
+   必须在层外（未分层优先级高于 @layer components），且排在 :root 之后。 */
+[data-skin='mac'] :is(.mica, .mica-well, .chip, .btn-secondary, .input),
+[data-skin='glass'] :is(.mica, .mica-well, .chip, .btn-secondary, .input) {
+  background-image: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  border: 1px solid transparent;
+}
+[data-skin='mac'] .chip,
+[data-skin='glass'] .chip {
+  background-color: var(--chip-bg);
+}
+[data-skin='mac'] .btn-secondary,
+[data-skin='glass'] .btn-secondary {
+  background-color: var(--fill-secondary);
+}
+[data-skin='mac'] .mica,
+[data-skin='glass'] .mica {
+  background-color: var(--fill-secondary-hover);
+}
+[data-skin='mac'] .mica-well,
+[data-skin='glass'] .mica-well,
+[data-skin='mac'] .input,
+[data-skin='glass'] .input {
+  background-color: var(--fill-secondary);
+}
+[data-skin='mac'] .input,
+[data-skin='glass'] .input {
+  border-color: var(--divider);
+}
+[data-skin='mac'] .input:focus,
+[data-skin='glass'] .input:focus {
+  border-color: var(--fill-primary);
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.25);
+}
+
+/* --- 液态玻璃：控件层的玻璃材质（按钮 / 下拉 / 输入框 / 芯片 / 分栏） ---
+   上面那段「通透皮肤控件复位」把控件退成了中性灰实色（--fill-secondary），
+   解决的是「3D 云母的实心白块与通透感冲突」。但在 Liquid Glass 里，控件本身
+   也是玻璃：iOS 26/27 的按钮、分段、搜索框都是**半透明 + 一圈镜边高光**，
+   而不是一块灰。
+
+   这里只给材质，不动尺寸 / 间距 / 圆角 / 交互：
+     · 抬起件（.btn-secondary / .chip / .mica）——填充比所在面板更亮一档
+       （面板 white .10 → 控件 white .20），再用 --lg-rim-* 画镜边，
+       这样它才「浮」在面板上；亮度和面板一样就等于消失在面板里。
+     · 凹陷件（.input）——反向：比面板更暗一点 + 顶部内影，读成挖出来的浅槽。
+     · 小件**不挂 backdrop-filter**：延续文件里已有的判断（见 .status-pill 注释），
+       小面积上模糊几乎看不出来，却要多留一层合成；材质的辨识度交给镜边。
+
+   未分层 + 带 :not([data-mode='minimal'])，保证极简模式仍走上面的实色回退；
+   镜边写在 prefers-reduced-transparency 里，跟随系统「降低透明度」设置退化。 */
+[data-skin='mac']:not([data-mode='minimal']) .btn-secondary,
+[data-skin='mac']:not([data-mode='minimal']) .chip,
+[data-skin='mac']:not([data-mode='minimal']) .mica {
+  /* 近实心白：早期版本用 white/.20，在浅色玻璃面板上几乎看不出来（发灰、没有体量）。
+     Apple 的液态玻璃控件即使"透"，实质上也接近实心白，靠的是柔和投影 + 镜边立形，
+     而不是靠降低不透明度（参考 Apple Liquid Glass 演示里的滑块：纯白实体 + 大柔影）。 */
+  --lg-ctl-fill: rgba(255, 255, 255, 0.72);
+  background-color: var(--lg-ctl-fill);
+}
+[data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) .btn-secondary,
+[data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) .chip,
+[data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) .mica {
+  /* 深色下白块会过于刺眼：改成一层半透明浅灰雾（相当于深色玻璃上的磨砂片） */
+  --lg-ctl-fill: rgba(255, 255, 255, 0.14);
+  background-color: var(--lg-ctl-fill);
+}
+
+/* 凹陷：输入框 / 下拉触发器做成面板上的浅槽 */
+[data-skin='mac']:not([data-mode='minimal']) .input {
+  background-color: rgba(15, 23, 42, 0.055);
+}
+[data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) .input {
+  background-color: rgba(0, 0, 0, 0.26);
+}
+
+@media (prefers-reduced-transparency: no-preference) {
+  /* 抬起件的镜边：与面板同一套 --lg-rim-* 取样（上缘聚光 → 左右衰减 → 底部反光），
+     只是幅度收窄，避免小面积上出现一条过粗的白线。
+
+     写法与面板的镜边一致（双背景）：**下层填充层必须不透明**并裁到 padding-box，
+     把 border-box 的镜边渐变盖在 padding 区内——若填充层是透明的，
+     镜边渐变会铺满整个元素而不是只留 1px 边框。 */
+  [data-skin='mac']:not([data-mode='minimal']) :is(.btn-secondary, .chip, .mica) {
+    border-color: transparent;
+    background-image: none;
+    background:
+      linear-gradient(var(--lg-ctl-fill), var(--lg-ctl-fill)) padding-box,
+      linear-gradient(
+          180deg,
+          var(--lg-rim-top) 0%,
+          var(--lg-rim-side) 38%,
+          var(--lg-rim-low) 100%
+        )
+        border-box;
+    /* 顶缘一道聚光 + 贴下缘的接触阴影：有这一层才像压在面板上的小玻璃片，
+       只有填充色的话看起来仍是一个色块。 */
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.45),
+      0 1px 2px rgba(15, 23, 42, 0.12);
+  }
+  [data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) :is(.btn-secondary, .chip, .mica) {
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.16),
+      0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+
+  /* 凹陷件的内影：顶部一道柔内影定形，底缘一条极淡反光（与 .glass-soft 的碟面同理） */
+  [data-skin='mac']:not([data-mode='minimal']) .input {
+    border-color: var(--divider);
+    box-shadow:
+      inset 0 1px 2px rgba(15, 23, 42, 0.1),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.35);
+  }
+  [data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) .input {
+    box-shadow:
+      inset 0 1px 2px rgba(0, 0, 0, 0.4),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.07);
+  }
+}
+
+/* 分层基准：控件叠在面板上，而「主栏 / 侧栏」无法用属性区分，所以层次改用
+   「填充亮度差」表达——面板 .10（light）/ .46（dark）、控件 .20 / .10、
+   输入槽 .055 / .26。下面两条把**侧栏（.glass-strong，底色更亮）内的控件**
+   再压一档，否则按钮会比它所在的面板还亮，读成一片白。 */
+[data-skin='mac']:not([data-mode='minimal']) .glass-strong :is(.btn-secondary, .chip, .mica) {
+  --lg-ctl-fill: rgba(255, 255, 255, 0.62);
+  background-color: var(--lg-ctl-fill);
+}
+[data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) .glass-strong :is(.btn-secondary, .chip, .mica) {
+  --lg-ctl-fill: rgba(255, 255, 255, 0.11);
+  background-color: var(--lg-ctl-fill);
+}
+
+/* ------------------------------------------------------------------ */
+/*  液态玻璃：开关（参考 Apple Liquid Glass 演示的滑块做法）             */
+/*                                                                     */
+/*  参考实现的两个要点：                                                */
+/*    1. 滑块是**纯白实体** + 一层大而柔的投影（`0 4px 15px rgba(0,0,0,.1)`）， */
+/*       体量来自阴影而不是描边 —— 这正是它「像一颗小玻璃珠」的原因；      */
+/*       只加半透明白 + 亮边，观感会变成一片发灰的塑料。                 */
+/*    2. 按下/拖动时滑块转为极透明，并挂 `backdrop-filter: url(#滤镜)`，   */
+/*       由 feDisplacementMap 做真实折射（Chromium 支持；Safari 不支持，    */
+/*       所以对 WebKit 保留纯 CSS 外观）。                                */
+/*                                                                     */
+/*  这里只加材质与阴影，不动尺寸、位移与交互（位移仍由组件的 spring 驱动）。 */
+/* ------------------------------------------------------------------ */
+[data-skin='mac']:not([data-mode='minimal']) button[role='switch'] {
+  /* 轨道：一道内凹的玻璃槽 —— 上缘内影 + 下缘反光 */
+  box-shadow:
+    inset 0 1px 3px rgba(15, 23, 42, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.4);
+}
+[data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) button[role='switch'] {
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12);
+}
+/* 滑块（组件的 <motion.span>，结构上是 track 的直接子元素） */
+[data-skin='mac']:not([data-mode='minimal']) button[role='switch'] > span {
+  box-shadow:
+    0 4px 15px rgba(0, 0, 0, 0.1),
+    0 1px 3px rgba(0, 0, 0, 0.14);
+}
+[data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) button[role='switch'] > span {
+  box-shadow:
+    0 4px 15px rgba(0, 0, 0, 0.45),
+    0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+/* 折射：仅在支持且用户未要求降低透明度时启用。
+   滑块底色压到接近透明，让背后（轨道绿 / 卡片）透过折射上来——
+   与参考实现一致：折射滤镜本身就是「内容」，不需要再叠白。 */
+@supports (backdrop-filter: blur(1px)) {
+  @media (prefers-reduced-transparency: no-preference) {
+    [data-skin='mac']:not([data-mode='minimal']) button[role='switch'] > span {
+      background-color: rgba(255, 255, 255, 0.86);
+      backdrop-filter: url(#hc-liquid-glass);
+    }
+    [data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) button[role='switch'] > span {
+      background-color: rgba(255, 255, 255, 0.78);
+    }
+  }
+}
+/* 不支持 backdrop-filter 时退回纯白实体滑块（参考实现的常态样式） */
+@supports not (backdrop-filter: blur(1px)) {
+  [data-skin='mac']:not([data-mode='minimal']) button[role='switch'] > span {
+    background-color: #ffffff;
+  }
+}
+
+/* 分段控件的选中「玻璃珠」同样挂折射：小面积、数量少，性能可控，
+   而且它是液态玻璃最有辨识度的构件（Apple 的分段选择器就是一颗折射的胶囊）。 */
+@supports (backdrop-filter: blur(1px)) {
+  @media (prefers-reduced-transparency: no-preference) {
+    [data-skin='mac']:not([data-mode='minimal']) .mica-well .mica {
+      backdrop-filter: url(#hc-liquid-glass);
+    }
+  }
+}
+
+/* --- 行内下拉触发器（.select-seamless）：去掉底色，与所在行融为一体 ---
+   版本目录等「行内选择器」原先在「原毛玻璃 / 液态玻璃」是 --fill-secondary 灰底、在
+   「3D 云母 / Win10」又与行底同色 —— 三套皮肤观感不一，且灰底在这一行偏突兀。
+   这里统一改成无缝：不设底色/描边/内阴影，只靠文字与右侧箭头指示，悬停时才浮出
+   一层极淡底色提示可点。未分层，优先级高于 @layer components 里的 .input 基础样式，
+   并排在皮肤复位规则之后，三套皮肤表现一致。 */
+.glass-soft .select-seamless,
+.glass-soft .select-seamless:focus {
+  background-color: transparent;
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.glass-soft .select-seamless:hover {
+  background-color: var(--fill-secondary);
+}
+.glass-soft .select-seamless:focus-visible {
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.25);
+}
+
+/* --- Win10 桌面：Segoe UI + 扁平化配色 + 桌面/任务栏/窗口变量 --- */
+[data-skin='win10'] body {
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
+}
+
+/* Win10 桌面模式：直接对齐 Windows 10 原生标题栏 —— 直角、关闭红 #e81123。 */
+[data-skin='win10'] .winbtn {
+  --winbtn-radius: 0px;
+  --winbtn-danger-bg: #e81123;
+  --winbtn-danger-fg: #ffffff;
+}
+/* Win10 的徽标：直角 + 一道 1px 灰边，灯不发光（纯扁平，没有光晕这种拟物表达）。 */
+[data-skin='win10'] .status-pill {
+  --status-pill-radius: 0px;
+  --status-pill-border-width: 1px;
+  --status-pill-border-color: var(--divider);
+  --dot-glow: none;
+  --dot-glow-weak: none;
+}
+
+[data-skin='win10'] {
+  --text-primary: rgba(0, 0, 0, 0.9);
+  --text-secondary: rgba(0, 0, 0, 0.62);
+  --text-tertiary: rgba(0, 0, 0, 0.42);
+
+  --glass-bg: #ffffff;
+  --glass-bg-strong: #ffffff;
+  --glass-bg-soft: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(0, 0, 0, 0.14);
+  --glass-highlight: transparent;
+  --glass-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+  /* Win10 是扁平皮肤：不要普通模式的受光渐变 */
+  --surface-shade: none;
+  --surface-shade-inset: none;
+  /* 控件也不模糊，只留极轻的描边/投影 */
+  --control-raised-blur: none;
+  --control-well-blur: none;
+  --glass-shadow-control: 0 1px 3px rgba(0, 0, 0, 0.12), inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+  --glass-shadow-well: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+  --control-hover-brightness: 1;
+
+  --fill-secondary: rgba(0, 0, 0, 0.06);
+  --fill-secondary-hover: rgba(0, 0, 0, 0.12);
+  --chip-bg: rgba(0, 0, 0, 0.06);
+  --divider: rgba(0, 0, 0, 0.14);
+  --scrim: rgba(0, 0, 0, 0.45);
+
+  --win10-titlebar: #f3f3f3;
+  --win10-surface: #ffffff;
+  --win10-text: #1a1a1a;
+  --win10-hover: rgba(0, 0, 0, 0.07);
+  --win10-close-hover: #e81123;
+  --win10-taskbar: rgba(16, 16, 16, 0.82);
+  --win10-tile: rgba(255, 255, 255, 0.22);
+  --win10-tile-border: rgba(255, 255, 255, 0.32);
+  --win10-label: #ffffff;
+  --win10-select: rgba(255, 255, 255, 0.3);
+
+  /* 形状 / 材质（归一化，供自定义主页自适应）。
+     Win10 桌面模式是**卡片列表式**布局（设置类面板仍会渲染成带圆角的 .glass），
+     所以这一档跟基础档一致，不额外归零 —— 实测 .glass 在该档算出 26px。
+     真要直角，得先让这一档也覆写 .glass 的圆角，光改令牌只会与实际渲染对不上。 */
+  --radius-control: 12px;
+  --radius-card: 26px;
+  --radius-full: 999px;
+  --surface-material: solid;
+  --surface-blur: none;
+  --surface-border-width: 1px;
+}
+
+[data-skin='win10'][data-theme='dark'] {
+  --text-primary: rgba(255, 255, 255, 0.92);
+  --text-secondary: rgba(255, 255, 255, 0.66);
+  --text-tertiary: rgba(255, 255, 255, 0.44);
+
+  --glass-bg: #202020;
+  --glass-bg-strong: #272727;
+  --glass-bg-soft: rgba(40, 40, 40, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  --surface-shade: none;
+  --surface-shade-inset: none;
+  --glass-shadow-control: 0 1px 3px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --glass-shadow-well: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+
+  --fill-secondary: rgba(255, 255, 255, 0.08);
+  --fill-secondary-hover: rgba(255, 255, 255, 0.14);
+  --chip-bg: rgba(255, 255, 255, 0.08);
+  --divider: rgba(255, 255, 255, 0.14);
+
+  --win10-titlebar: #1f1f1f;
+  --win10-surface: #202020;
+  --win10-text: #f0f0f0;
+  --win10-hover: rgba(255, 255, 255, 0.09);
+}
+
+/* ==================================================================== */
+/*  实验性皮肤 3：Material Design 3                                      */
+/*                                                                      */
+/*  M3 官方把「样式」分成六套可定制系统：Color / Shape / Typography /      */
+/*  Elevation / Motion / Icons；而风格本体有三类：                         */
+/*    · baseline  静态基线配色（官方默认色板，不跟随主题色）               */
+/*    · you       Material You：以主题色为种子生成色调板，再按 color role  */
+/*               取色（dynamic color）                                    */
+/*    · expressive M3 Expressive：you 的取色 + 更浓的容器色 / 更大的形状   */
+/*               （新形状阶）/ 强调排版（emphasized type）/ 更强层级       */
+/*  三类的「结构」完全相同（同样的 color role、形状阶、排版阶、组件），     */
+/*  只有取值不同 —— 这正是 M3 的做法：换 theme 不改组件。                  */
+/*                                                                      */
+/*  实现要点：                                                            */
+/*    · 色调板（tonal palette，与明暗无关）单独定义，明暗只改「取哪一档」  */
+/*      —— 与官方 dynamic color 的流程一致；CSS 里用 color-mix 近似 HCT   */
+/*      （真算法需要 HCT 色彩空间，浏览器暂不支持）。                       */
+/*    · color role 全部令牌化（--m3-primary / -on-primary /              */
+/*      -primary-container / … / -surface-container-*），组件只吃角色，    */
+/*      不直接吃色值。                                                    */
+/*    · 层级（Elevation）优先用色调阶而不是投影；                          */
+/*    · 动效（Motion）用 M3 的标准/强调缓动与时长档。                      */
+/* ==================================================================== */
+
+/* ---------- 通用：形状阶 / 动效 / 状态层（三种风格共用） ---------- */
+
+[data-skin='material'] body {
+  font-family: Roboto, 'Google Sans', 'Noto Sans', 'Segoe UI Variable Text', 'Segoe UI',
+    'Microsoft YaHei', system-ui, sans-serif;
+  /* M3 不做负追踪（负字距是 iOS 的做法） */
+  letter-spacing: 0.012em;
+}
+
+[data-skin='material'] {
+  /* 形状阶（Shape scale，M3 官方 7 档：none → full） */
+  --m3-shape-xs: 4px;
+  --m3-shape-sm: 8px;
+  --m3-shape-md: 12px;
+  --m3-shape-lg: 16px;
+  --m3-shape-xl: 28px;
+  --m3-shape-full: 999px;
+
+  /* 动效（Motion）：M3 的标准缓动与强调缓动，配三档时长 */
+  --m3-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --m3-ease-emphasized: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --m3-dur-short: 150ms;
+  --m3-dur-medium: 250ms;
+  --m3-dur-long: 400ms;
+
+  /* 层级（Elevation）：M3 三档影（色调阶才是主力，影只做兜底分界） */
+  --m3-elev-1: 0 1px 2px rgba(0, 0, 0, 0.1), 0 1px 3px 1px rgba(0, 0, 0, 0.06);
+  --m3-elev-2: 0 1px 2px rgba(0, 0, 0, 0.12), 0 2px 6px 2px rgba(0, 0, 0, 0.07);
+  --m3-elev-3: 0 4px 8px 3px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.14);
+
+  /* state layer：悬停/按下叠在既有表面上的一层油墨。
+     写成 background-image，这样不会顶掉组件自身的填充色。 */
+  --m3-state-hover: linear-gradient(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.08));
+  --m3-state-press: linear-gradient(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.12));
+
+  /* 控件不模糊（Material 是实心的） */
+  --control-raised-blur: none;
+  --control-well-blur: none;
+  --control-hover-brightness: 1;
+  /* 卡片没有描边：分界靠色阶 */
+  --glass-border: transparent;
+  --glass-highlight: transparent;
+  --surface-shade: none;
+  --surface-shade-inset: none;
+
+  /* 兜底角色值：万一风格类型还没写入 data-material，也有一套可用的 M3 基线色 */
+  --m3-primary: #6750a4;
+  --m3-on-primary: #ffffff;
+  --m3-secondary-container: #e8def8;
+  --m3-on-secondary-container: #1d192b;
+  --m3-surface: #fef7ff;
+  --m3-on-surface: #1c1b1d;
+  --m3-on-surface-variant: #49454b;
+  --m3-surface-container-lowest: #ffffff;
+  --m3-surface-container-low: #f7f2fa;
+  --m3-surface-container: #f3edf7;
+  --m3-surface-container-high: #ece6f0;
+  --m3-surface-container-highest: #e6e0e9;
+  --m3-outline: #79747e;
+  --m3-outline-variant: #cac4d0;
+}
+
+[data-skin='material'][data-theme='dark'] {
+  --m3-state-hover: linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.08));
+  --m3-state-press: linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12));
+  --m3-elev-1: 0 1px 2px rgba(0, 0, 0, 0.5), 0 1px 3px 1px rgba(0, 0, 0, 0.35);
+  --m3-elev-2: 0 1px 2px rgba(0, 0, 0, 0.55), 0 2px 6px 2px rgba(0, 0, 0, 0.4);
+  --m3-elev-3: 0 4px 8px 3px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.55);
+
+  --m3-primary: #d0bcff;
+  --m3-on-primary: #381e72;
+  --m3-secondary-container: #4a4458;
+  --m3-on-secondary-container: #e8def8;
+  --m3-surface: #1c1b1f;
+  --m3-on-surface: #e6e1e5;
+  --m3-on-surface-variant: #cac4d0;
+  --m3-surface-container-lowest: #0f0d13;
+  --m3-surface-container-low: #1d1b20;
+  --m3-surface-container: #211f26;
+  --m3-surface-container-high: #2b2930;
+  --m3-surface-container-highest: #36343b;
+  --m3-outline: #938f99;
+  --m3-outline-variant: #49454f;
+}
+
+/* ---------- 风格 1：baseline（官方静态基线配色） ----------
+   表面 / 描边 / 二次容器一律用 M3 官方默认值（中性、不带主题色），
+   primary 仍取用户主题色 —— 否则设置里的「主题色」会被无声覆盖。
+   层级靠 surface 阶（tone 90→100），投影只做兜底。 */
+[data-skin='material'][data-material='baseline'] {
+  --glass-bg: var(--m3-surface-container-low);
+  --glass-bg-soft: var(--m3-surface-container);
+  --glass-bg-strong: var(--m3-surface-container-high);
+  --glass-shadow: var(--m3-elev-1);
+  --glass-shadow-control: var(--m3-elev-1);
+  --glass-shadow-well: inset 0 -1px 0 var(--m3-outline);
+  --fill-secondary: var(--m3-secondary-container);
+  --chip-bg: transparent;
+  --divider: var(--m3-outline-variant);
+  --scrim: rgba(0, 0, 0, 0.4);
+  --surface-flat: var(--m3-surface);
+  --bg-flat: var(--m3-surface-container);
+
+  /* 形状 / 材质（归一化，供自定义主页自适应）。
+     M3 的按钮是**药丸**（.btn 走 --m3-shape-full），所以控件档取 full 而不是 md ——
+     令牌必须等于实际渲染值，否则主页跟着做的圆角会和宿主对不上。 */
+  --radius-control: var(--m3-shape-full);
+  --radius-card: var(--m3-shape-lg);
+  --radius-full: var(--m3-shape-full);
+  --surface-material: solid;
+  --surface-blur: none;
+  --surface-border-width: 0px;
+}
+[data-skin='material'][data-material='baseline'][data-theme='dark'] {
+  --glass-shadow: var(--m3-elev-1);
+  --scrim: rgba(0, 0, 0, 0.6);
+}
+
+/* ---------- 风格 2：you（Material You / dynamic color） ----------
+   与明暗无关的色调板（tone = 亮度，10 最暗 / 90 最亮）。
+   官方算法是 HCT；CSS 里以 color-mix 近似：向种子色混黑/白得到各档。
+   色序上把「白/黑」写在后面，构建管线生成的兜底值才是有意义的实色。
+   you 与 expressive 共用整套角色（expressive 只是把其中几项调浓、形状与
+   排版更激进），所以用 :is() 让两者都拿到这份定义，再由后面的 expressive
+   块覆盖差异项 —— 避免同一套角色抄两份、也避免漏掉某个 role。 */
+[data-skin='material']:is([data-material='you'], [data-material='expressive']) {
+  --m3-pal-p10: color-mix(in srgb, #000000 76%, var(--fill-primary));
+  --m3-pal-p20: color-mix(in srgb, #000000 56%, var(--fill-primary));
+  --m3-pal-p30: color-mix(in srgb, #000000 36%, var(--fill-primary));
+  --m3-pal-p40: var(--fill-primary);
+  --m3-pal-p80: color-mix(in srgb, #ffffff 26%, var(--fill-primary));
+  --m3-pal-p90: color-mix(in srgb, #ffffff 50%, var(--fill-primary));
+  --m3-pal-p95: color-mix(in srgb, #ffffff 68%, var(--fill-primary));
+  /* 中性色阶：M3 的中性色其实带一点种子色的色调，所以同样从种子色混 */
+  --m3-pal-n100: #ffffff;
+  --m3-pal-n99: color-mix(in srgb, #ffffff 98%, var(--fill-primary));
+  --m3-pal-n98: color-mix(in srgb, #ffffff 96%, var(--fill-primary));
+  --m3-pal-n96: color-mix(in srgb, #ffffff 92%, var(--fill-primary));
+  --m3-pal-n94: color-mix(in srgb, #ffffff 88%, var(--fill-primary));
+  --m3-pal-n92: color-mix(in srgb, #ffffff 84%, var(--fill-primary));
+  --m3-pal-n90: color-mix(in srgb, #ffffff 80%, var(--fill-primary));
+  --m3-pal-n87: color-mix(in srgb, #ffffff 74%, var(--fill-primary));
+  --m3-pal-n17: color-mix(in srgb, #000000 83%, var(--fill-primary));
+  --m3-pal-n12: color-mix(in srgb, #000000 88%, var(--fill-primary));
+  --m3-pal-n10: color-mix(in srgb, #000000 90%, var(--fill-primary));
+  --m3-pal-n06: color-mix(in srgb, #000000 94%, var(--fill-primary));
+  --m3-pal-n04: color-mix(in srgb, #000000 96%, var(--fill-primary));
+  /* 中性变体（surface-variant / outline 用，比中性阶更带色调） */
+  --m3-pal-nv30: color-mix(in srgb, #49454f 92%, var(--fill-primary));
+  --m3-pal-nv50: color-mix(in srgb, #79747e 88%, var(--fill-primary));
+  --m3-pal-nv80: color-mix(in srgb, #cac4d0 90%, var(--fill-primary));
+}
+
+/* 角色分配 + 应用令牌映射（浅色） */
+[data-skin='material']:is([data-material='you'], [data-material='expressive']) {
+  --m3-primary: var(--m3-pal-p40);
+  --m3-on-primary: #ffffff;
+  --m3-primary-container: var(--m3-pal-p90);
+  --m3-on-primary-container: var(--m3-pal-p10);
+  --m3-secondary-container: color-mix(in srgb, var(--m3-pal-n90) 78%, var(--m3-pal-p40) 22%);
+  --m3-on-secondary-container: color-mix(in srgb, #16121c 54%, var(--m3-pal-p40) 46%);
+  --m3-surface: var(--m3-pal-n98);
+  --m3-on-surface: var(--m3-pal-n10);
+  --m3-on-surface-variant: var(--m3-pal-nv30);
+  --m3-surface-container-lowest: var(--m3-pal-n100);
+  --m3-surface-container-low: var(--m3-pal-n96);
+  --m3-surface-container: var(--m3-pal-n94);
+  --m3-surface-container-high: var(--m3-pal-n92);
+  --m3-surface-container-highest: var(--m3-pal-n90);
+  --m3-outline: var(--m3-pal-nv50);
+  --m3-outline-variant: var(--m3-pal-nv80);
+  --scrim: rgba(0, 0, 0, 0.4);
+
+  /* 角色 → 应用令牌（三种风格共用同一套映射，只有角色值不同） */
+  --text-primary: var(--m3-on-surface);
+  --text-secondary: var(--m3-on-surface-variant);
+  --text-tertiary: color-mix(in srgb, var(--m3-on-surface-variant) 60%, transparent);
+  --glass-bg: var(--m3-surface-container-low);
+  --glass-bg-soft: var(--m3-surface-container);
+  --glass-bg-strong: var(--m3-surface-container-high);
+  --glass-shadow: var(--m3-elev-1);
+  --glass-shadow-control: var(--m3-elev-1);
+  --glass-shadow-well: inset 0 -1px 0 var(--m3-outline);
+  --fill-secondary: var(--m3-secondary-container);
+  --chip-bg: transparent;
+  --divider: var(--m3-outline-variant);
+  --surface-flat: var(--m3-surface);
+  --bg-flat: var(--m3-surface-container);
+}
+
+/* 角色分配 + 应用令牌映射（深色） */
+[data-skin='material']:is([data-material='you'], [data-material='expressive'])[data-theme='dark'] {
+  --m3-primary: var(--m3-pal-p80);
+  --m3-on-primary: var(--m3-pal-p20);
+  --m3-primary-container: var(--m3-pal-p30);
+  --m3-on-primary-container: var(--m3-pal-p90);
+  --m3-secondary-container: color-mix(in srgb, var(--m3-pal-n17) 76%, var(--m3-pal-p40) 24%);
+  --m3-on-secondary-container: color-mix(in srgb, #ffffff 66%, var(--m3-pal-p40) 34%);
+  --m3-surface: var(--m3-pal-n06);
+  --m3-on-surface: var(--m3-pal-n90);
+  --m3-on-surface-variant: var(--m3-pal-nv80);
+  --m3-surface-container-lowest: var(--m3-pal-n04);
+  --m3-surface-container-low: var(--m3-pal-n10);
+  --m3-surface-container: var(--m3-pal-n12);
+  --m3-surface-container-high: var(--m3-pal-n17);
+  --m3-surface-container-highest: var(--m3-pal-n17);
+  --m3-outline: var(--m3-pal-nv50);
+  --m3-outline-variant: var(--m3-pal-nv30);
+  --scrim: rgba(0, 0, 0, 0.6);
+}
+
+/* baseline 的角色 → 应用令牌映射（与上面同一套，角色值来自官方静态色板） */
+[data-skin='material'][data-material='baseline'] {
+  --text-primary: var(--m3-on-surface);
+  --text-secondary: var(--m3-on-surface-variant);
+  --text-tertiary: color-mix(in srgb, var(--m3-on-surface-variant) 60%, transparent);
+  --glass-bg: var(--m3-surface-container-low);
+  --glass-bg-soft: var(--m3-surface-container);
+  --glass-bg-strong: var(--m3-surface-container-high);
+  --glass-shadow: var(--m3-elev-1);
+  --glass-shadow-control: var(--m3-elev-1);
+  --glass-shadow-well: inset 0 -1px 0 var(--m3-outline);
+  --fill-secondary: var(--m3-secondary-container);
+  --chip-bg: transparent;
+  --divider: var(--m3-outline-variant);
+  --surface-flat: var(--m3-surface);
+  --bg-flat: var(--m3-surface-container);
+}
+
+/* ---------- 风格 3：expressive（M3 Expressive） ----------
+   与 you 同色调板、同角色，四处差异：
+     1) 容器色更浓：二次 / 表面阶的种子色占比整体提高；
+     2) 形状阶整体上移一档（Expressive 的「新形状」明显更圆更大）；
+     3) 强调排版：emphasized type 更粗、字距收紧，标题再大一级；
+     4) 层级影更重、动效走强调缓动 + 更长时长。
+   因为共用上面那份角色定义，这里只覆盖差异项即可。 */
+[data-skin='material'][data-material='expressive'] {
+  --m3-secondary-container: color-mix(in srgb, var(--m3-pal-n90) 64%, var(--m3-pal-p40) 36%);
+  --m3-on-secondary-container: color-mix(in srgb, #16121c 46%, var(--m3-pal-p40) 54%);
+  --m3-surface-container-low: color-mix(in srgb, var(--m3-pal-n96) 92%, var(--m3-pal-p40) 8%);
+  --m3-surface-container: color-mix(in srgb, var(--m3-pal-n94) 86%, var(--m3-pal-p40) 14%);
+  --m3-surface-container-high: color-mix(in srgb, var(--m3-pal-n92) 80%, var(--m3-pal-p40) 20%);
+  --m3-outline: color-mix(in srgb, var(--m3-pal-nv50) 70%, var(--m3-pal-p40) 30%);
+  --glass-shadow: var(--m3-elev-2);
+  --glass-shadow-control: var(--m3-elev-2);
+}
+[data-skin='material'][data-material='expressive'][data-theme='dark'] {
+  --m3-secondary-container: color-mix(in srgb, var(--m3-pal-n17) 62%, var(--m3-pal-p40) 38%);
+  --m3-on-secondary-container: color-mix(in srgb, #ffffff 60%, var(--m3-pal-p40) 40%);
+  --m3-surface-container-low: color-mix(in srgb, var(--m3-pal-n10) 88%, var(--m3-pal-p40) 12%);
+  --m3-surface-container: color-mix(in srgb, var(--m3-pal-n12) 82%, var(--m3-pal-p40) 18%);
+  --m3-surface-container-high: color-mix(in srgb, var(--m3-pal-n17) 76%, var(--m3-pal-p40) 24%);
+  --glass-shadow: var(--m3-elev-2);
+}
+
+/* 形状阶整体上移一档 */
+[data-skin='material'][data-material='expressive'] .glass {
+  border-radius: var(--m3-shape-xl);
+}
+[data-skin='material'][data-material='expressive'] .glass-soft {
+  border-radius: var(--m3-shape-lg);
+}
+[data-skin='material'][data-material='expressive'] .glass-strong {
+  border-radius: var(--m3-shape-xl);
+}
+[data-skin='material'][data-material='expressive'] .input:not(.select-seamless) {
+  border-radius: var(--m3-shape-sm) var(--m3-shape-sm) 0 0;
+}
+/* 强调排版 */
+[data-skin='material'][data-material='expressive'] .display {
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+[data-skin='material'][data-material='expressive'] .title {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+[data-skin='material'][data-material='expressive'] .headline {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+[data-skin='material'][data-material='expressive'] .caption {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+[data-skin='material'][data-material='expressive'] .btn {
+  font-weight: 600;
+  height: 44px;
+}
+
+/* ---------- 组件（三套风格共用结构，只吃上面的 color role / shape） ---------- */
+
+/* 实色表面：去掉磨砂、顶部高光与碟面（那两个伪元素是玻璃皮肤用的） */
+[data-skin='material'] :is(.glass, .glass-strong, .glass-soft) {
+  backdrop-filter: none;
+}
+[data-skin='material'] :is(.glass, .glass-strong, .glass-soft)::before,
+[data-skin='material'] :is(.glass, .glass-strong, .glass-soft)::after {
+  display: none;
+}
+/* 鼠标光晕是玻璃皮肤的趣味件，Material 里没有，关掉 */
+[data-skin='material'] .cursor-glow {
+  display: none;
+}
+
+/* 形状阶：卡片 16dp、行内 12dp、浮层 20dp、选中态与按钮全胶囊 */
+[data-skin='material'] .glass {
+  border-radius: var(--m3-shape-lg);
+}
+[data-skin='material'] .glass-soft {
+  border-radius: var(--m3-shape-md);
+}
+[data-skin='material'] .glass-strong {
+  border-radius: var(--m3-shape-xl);
+}
+[data-skin='material'] .btn,
+[data-skin='material'] .chip,
+[data-skin='material'] .mica,
+[data-skin='material'] .mica-well,
+[data-skin='material'] .mica-well > button,
+[data-skin='material'] .mica-well .mica {
+  border-radius: var(--m3-shape-full);
+}
+
+/* ---- 窗口控制按钮：M3 的 shape scale ----
+   M3 的图标按钮用 shape.corner.medium（12dp），比默认的 8px 更「方中带圆」；
+   关闭态用 M3 error 容器色 #b3261e（白字 6.5:1），与该皮肤的红色语义一致。 */
+[data-skin='material'] .winbtn {
+  --winbtn-radius: var(--m3-shape-md);
+  --winbtn-danger-bg: #b3261e;
+  --winbtn-danger-fg: #ffffff;
+}
+/* M3 的徽标：8dp 圆角、secondary-container 底色（--fill-secondary 已指向它）、
+   不发光 —— Material 的层级靠色调阶，不靠光晕。 */
+[data-skin='material'] .status-pill {
+  --status-pill-radius: var(--m3-shape-sm);
+  --status-pill-fg: var(--m3-on-secondary-container);
+  --dot-glow: none;
+  --dot-glow-weak: none;
+}
+
+/* ---- 填充输入框（Filled text field）----
+   M3 最有辨识度的控件之一：上圆角 4dp、底部齐平、底部一条指示线，
+   聚焦时指示线加粗成主题色；没有四周描边，也不做内凹阴影。 */
+[data-skin='material'] .input:not(.select-seamless) {
+  height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 1px solid var(--m3-outline);
+  border-radius: var(--m3-shape-xs) var(--m3-shape-xs) 0 0;
+  background-color: var(--m3-surface-container-highest);
+  background-image: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+[data-skin='material'] .input:not(.select-seamless)::placeholder {
+  color: var(--m3-on-surface-variant);
+}
+[data-skin='material'] .input:not(.select-seamless):focus {
+  border-bottom: 2px solid var(--m3-primary);
+  box-shadow: none;
+}
+[data-skin='material'] textarea.input,
+[data-skin='material'] .input.select-2line:not(.select-seamless) {
+  height: auto;
+  min-height: 46px;
+  padding: 13px 14px;
+  border-radius: var(--m3-shape-xs) var(--m3-shape-xs) 0 0;
+}
+/* 行内无缝选择器：不要填充底，只留一条与输入框同款的底部指示线 */
+[data-skin='material'] .glass-soft .select-seamless {
+  background-color: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--m3-outline);
+  border-radius: var(--m3-shape-xs) var(--m3-shape-xs) 0 0;
+}
+[data-skin='material'] .glass-soft .select-seamless:hover {
+  background-color: color-mix(in srgb, var(--m3-primary) 8%, transparent);
+}
+[data-skin='material'] .glass-soft .select-seamless:focus-visible {
+  border-bottom: 2px solid var(--m3-primary);
+  box-shadow: none;
+}
+
+/* ---- 外描边分段按钮（Segmented button）----
+   M3 的分段不是「凹槽里放一颗滑块」，而是一排共用外描边的按钮，选中项填
+   secondary container。因此这里去掉 .mica-well 的底色，改成描边。
+   M3 的分段按钮有「带竖线分隔」与「纯分组」两种形态，这里取后者：相邻选项之间
+   不画任何线条，靠「未选中透明 / 选中填色」这一对比本身来区分，视觉更干净，
+   也不会因为分隔线顺着圆角走而出现弧线。 */
+[data-skin='material'] .mica-well {
+  background-color: transparent;
+  background-image: none;
+  border: 1px solid var(--m3-outline);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+/* 选中的那一颗 = secondary container（M3 里所有「选中表面」都是这个角色） */
+[data-skin='material'] .mica-well .mica {
+  background-color: var(--m3-secondary-container);
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* ---- 色调按钮 / 描边 chip / 侧栏选中项 ---- */
+[data-skin='material'] .mica {
+  background-color: var(--m3-secondary-container);
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+/* 色调按钮（M3 filled tonal button）：容器底 + 容器上的文字色 */
+[data-skin='material'] .btn-secondary {
+  background-color: var(--m3-secondary-container);
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--m3-on-secondary-container);
+}
+/* 描边 chip（M3 outlined chip）：透明底 + 1px 描边 */
+[data-skin='material'] .chip {
+  background-color: transparent;
+  background-image: none;
+  border: 1px solid var(--m3-outline);
+  box-shadow: none;
+  color: var(--m3-on-surface-variant);
+}
+
+/* ---- 按钮排版（M3 label-large）---- */
+[data-skin='material'] .btn {
+  height: 40px;
+  padding: 0 22px;
+  font-weight: 500;
+  letter-spacing: 0.008em;
+  /* M3 不用内高光表达玻璃，按压也不用 scale */
+  box-shadow: none;
+  transform: none;
+}
+/* state layer：悬停 / 按下叠一层 8% / 12% 油墨（不会顶掉填充色） */
+[data-skin='material'] .btn:hover:not(:disabled),
+[data-skin='material'] .btn-secondary:hover:not(:disabled),
+[data-skin='material'] .chip:hover,
+[data-skin='material'] .mica-well > button:hover {
+  background-image: var(--m3-state-hover);
+}
+[data-skin='material'] .btn:active:not(:disabled),
+[data-skin='material'] .btn-secondary:active:not(:disabled),
+[data-skin='material'] .chip:active {
+  background-image: var(--m3-state-press);
+}
+
+/* ---- 动效（Motion）：M3 标准缓动 ---- */
+[data-skin='material'] :is(.btn, .chip, .input, .mica-well > button) {
+  transition-duration: var(--m3-dur-short);
+  transition-timing-function: var(--m3-ease-standard);
+}
+[data-skin='material'][data-material='expressive'] :is(.btn, .chip, .input, .mica-well > button) {
+  transition-duration: var(--m3-dur-medium);
+  transition-timing-function: var(--m3-ease-emphasized);
+}
+
+/* ---- 排版（M3 type scale：5 角色 × 3 尺寸）----
+   与默认皮肤的区别是字重与字距：M3 的标题用 400 / 500 而不是 600，
+   并且不做负追踪（-0.02em 这类是 iOS 的做法）。 */
+[data-skin='material'] .display {
+  font-size: 36px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+[data-skin='material'] .title {
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+[data-skin='material'] .headline {
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+[data-skin='material'] .caption {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+/* 完整的 M3 type scale（按官方数值，供后续界面直接用对应角色） */
+[data-skin='material'] .m3-display-large {
+  font-size: 57px;
+  line-height: 64px;
+  font-weight: 400;
+  letter-spacing: -0.25px;
+}
+[data-skin='material'] .m3-display-medium {
+  font-size: 45px;
+  line-height: 52px;
+  font-weight: 400;
+}
+[data-skin='material'] .m3-display-small {
+  font-size: 36px;
+  line-height: 44px;
+  font-weight: 400;
+}
+[data-skin='material'] .m3-headline-large {
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 400;
+}
+[data-skin='material'] .m3-headline-medium {
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 400;
+}
+[data-skin='material'] .m3-headline-small {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 400;
+}
+[data-skin='material'] .m3-title-large {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 400;
+}
+[data-skin='material'] .m3-title-medium {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  letter-spacing: 0.15px;
+}
+[data-skin='material'] .m3-title-small {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+}
+[data-skin='material'] .m3-body-large {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+}
+[data-skin='material'] .m3-body-medium {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0.25px;
+}
+[data-skin='material'] .m3-body-small {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0.4px;
+}
+[data-skin='material'] .m3-label-large {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+}
+[data-skin='material'] .m3-label-medium {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+[data-skin='material'] .m3-label-small {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+/* Expressive 的强调排版（emphasized type）：同尺寸但更粗、字距收紧 */
+[data-skin='material'][data-material='expressive'] .m3-display-large,
+[data-skin='material'][data-material='expressive'] .m3-display-medium,
+[data-skin='material'][data-material='expressive'] .m3-display-small,
+[data-skin='material'][data-material='expressive'] .m3-headline-large,
+[data-skin='material'][data-material='expressive'] .m3-headline-medium,
+[data-skin='material'][data-material='expressive'] .m3-headline-small,
+[data-skin='material'][data-material='expressive'] .m3-title-large {
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+
+/* ---- 背景：M3 规范是「实色 surface」----
+   M3 的色彩系统里 background 角色就是 surface 的实色（M3 起 background 已并入 surface）：
+   没有渐变、没有漂移光斑，也不用自定义壁纸 —— 层级靠 surface 色阶，不靠图片。
+   做法与 Win10 皮肤用自己的壁纸一致：M3 下背景预设（data-bg）与壁纸（data-wallpaper）
+   都不再生效。
+   选择器带上 :root 与 data-wallpaper 是为盖过上面那条为抬优先级而写的壁纸规则
+   （`:root[data-theme][data-skin][data-wallpaper='on'] .app-background`）。 */
+:root[data-skin='material'] .app-background,
+:root[data-skin='material'][data-theme][data-wallpaper='on'] .app-background {
+  background: var(--m3-surface);
+  background-image: none;
+}
+:root[data-skin='material'][data-theme][data-wallpaper='on'] .app-background::before {
+  display: none;
+}
+
+/* ==================================================================== */
+/*  实验性皮肤 4：GitHub（Primer 设计系统）                             */
+/*                                                                    */
+/*  Primer 与 M3 的做法一致：结构固定、换 theme 不改组件。差别在配色   */
+/*  组织——Primer 没有「角色」抽象，而是按**配色方案**成组发布：        */
+/*    · light        日间                                             */
+/*    · dark         夜间                                             */
+/*    · dimmed       Dark dimmed：低对比夜间（GitHub 的招牌子主题）   */
+/*    · light-hc     Light High Contrast                             */
+/*    · dark-hc      Dark High Contrast                              */
+/*  五套方案的组件结构完全一致，只有中性阶 / 强调色 / 描边强度不同。      */
+/*                                                                    */
+/*  实现要点：                                                          */
+/*    · 五套令牌各挂在一个属性值下（[data-gh-theme='…']），因此「应用   */
+/*      哪一套」= 改这一个属性。设置页的悬停预览写的也是它，所以预览     */
+/*      不需要任何额外的预览专用 CSS，也不会和应用态规则打架。          */
+/*    · `system` 不在这五套里：它由渲染层解析成 light / dark（跟随外观  */
+/*      里的主题设置）再写进 data-gh-theme。其余子主题**不跟随**明暗    */
+/*      ——Primer 官方就允许暗色子主题配日间父主题，反之亦然。          */
+/*    · 高对比两档按 Primer 无障碍规范处理：描边加粗到 2px 且取实边、  */
+/*      阴影基本关掉、正文与交互元素目标对比度 ≥ 7:1。                  */
+/*    · 本皮肤**接管** --fill-primary：Primer 的 accent.emphasis 就是   */
+/*      它的品牌蓝（#0969da / #4493f8 等），不跟随用户的自定义主题色。  */
+/*      用户主题色仍以 --accent-user 的形式留在文档里，可在设置页看到。 */
+/* ==================================================================== */
+
+/* ---------- 五套配色方案（Primer functional themes） ---------- */
+
+/* 配色 1：Light（日间主题） */
+[data-gh-theme='light'] {
+  --gh-canvas-default: #ffffff;
+  --gh-canvas-subtle: #f6f8fa;
+  --gh-canvas-inset: #f6f8fa;
+  --gh-canvas-overlay: #ffffff;
+  --gh-border-default: #d1d9e0;
+  --gh-border-muted: #d8dee4;
+  --gh-fg-default: #1f2328;
+  --gh-fg-muted: #59636e;
+  --gh-fg-subtle: #6e7781;
+  --gh-accent-fg: #0969da;
+  --gh-accent-emphasis: #0969da;
+  --gh-accent-emphasis-hover: #0860ca;
+  --gh-accent-subtle: #ddf4ff;
+  --gh-accent-muted: rgba(9, 105, 218, 0.1);
+  --gh-neutral-muted: rgba(175, 184, 195, 0.2);
+  --gh-neutral-emphasis: #59636e;
+  --gh-success-fg: #1a7f37;
+  --gh-danger-fg: #cf222e;
+  --gh-attention-fg: #9a6700;
+  --gh-done-fg: #8250df;
+  --gh-shadow-rest: 0 1px 0 rgba(27, 31, 36, 0.04);
+  --gh-shadow-small: 0 1px 3px rgba(27, 31, 36, 0.1);
+  --gh-shadow-overlay: 0 8px 24px rgba(27, 31, 36, 0.15);
+  --gh-border-width: 1px;
+  --gh-scrim: rgba(27, 31, 36, 0.4);
+  --gh-on-emphasis: #ffffff;
+}
+
+/* 配色 2：Dark（夜间主题） */
+[data-gh-theme='dark'] {
+  --gh-canvas-default: #0d1117;
+  --gh-canvas-subtle: #161b22;
+  --gh-canvas-inset: #010409;
+  --gh-canvas-overlay: #161b22;
+  --gh-border-default: #3d444d;
+  --gh-border-muted: #262c36;
+  --gh-fg-default: #e6edf3;
+  --gh-fg-muted: #7d8590;
+  --gh-fg-subtle: #6e7681;
+  --gh-accent-fg: #4493f8;
+  --gh-accent-emphasis: #1f6feb;
+  --gh-accent-emphasis-hover: #1158c7;
+  --gh-accent-subtle: #121d2f;
+  --gh-accent-muted: rgba(68, 147, 248, 0.1);
+  --gh-neutral-muted: rgba(110, 118, 129, 0.4);
+  --gh-neutral-emphasis: #6e7681;
+  --gh-success-fg: #3fb950;
+  --gh-danger-fg: #f85149;
+  --gh-attention-fg: #d29922;
+  --gh-done-fg: #ab7df8;
+  --gh-shadow-rest: 0 1px 0 rgba(1, 4, 9, 0.4);
+  --gh-shadow-small: 0 1px 3px rgba(1, 4, 9, 0.4);
+  --gh-shadow-overlay: 0 8px 24px rgba(1, 4, 9, 0.8);
+  --gh-border-width: 1px;
+  --gh-scrim: rgba(1, 4, 9, 0.6);
+  --gh-on-emphasis: #ffffff;
+}
+
+/* 配色 3：Dark dimmed（低对比夜间，GitHub 的招牌观感）
+   Primer 明确说明这档「刻意追求低对比」：中性阶整体抬高一档、强调色更亮，
+   在 OLED 上更省电、在长时间阅读下更柔和。 */
+[data-gh-theme='dimmed'] {
+  --gh-canvas-default: #22272e;
+  --gh-canvas-subtle: #2d333b;
+  --gh-canvas-inset: #1c2128;
+  --gh-canvas-overlay: #2d333b;
+  --gh-border-default: #444c56;
+  --gh-border-muted: #373e47;
+  --gh-fg-default: #adbac7;
+  --gh-fg-muted: #768390;
+  --gh-fg-subtle: #636c75;
+  --gh-accent-fg: #539bf5;
+  --gh-accent-emphasis: #316dca;
+  --gh-accent-emphasis-hover: #2b61b4;
+  --gh-accent-subtle: #1c2431;
+  --gh-accent-muted: rgba(83, 155, 245, 0.1);
+  --gh-neutral-muted: rgba(99, 108, 117, 0.4);
+  --gh-neutral-emphasis: #636c75;
+  --gh-success-fg: #57ab5a;
+  --gh-danger-fg: #e5534b;
+  --gh-attention-fg: #c69026;
+  --gh-done-fg: #986ee2;
+  --gh-shadow-rest: 0 1px 0 rgba(1, 4, 9, 0.5);
+  --gh-shadow-small: 0 1px 3px rgba(1, 4, 9, 0.5);
+  --gh-shadow-overlay: 0 8px 24px rgba(1, 4, 9, 0.8);
+  --gh-border-width: 1px;
+  --gh-scrim: rgba(1, 4, 9, 0.6);
+  --gh-on-emphasis: #ffffff;
+}
+
+/* 配色 4：Light High Contrast
+   Primer 的无障碍规范：背景走中性阶 2–7、描边走阶 10、文字走阶 11–13，
+   目标是正文与交互元素 ≥ 7:1。因此这档描边加粗成实边、阴影基本关掉 ——
+   低对比的柔影在高对比档里反而会干扰读边。 */
+[data-gh-theme='light-hc'] {
+  --gh-canvas-default: #ffffff;
+  --gh-canvas-subtle: #ffffff;
+  --gh-canvas-inset: #ffffff;
+  --gh-canvas-overlay: #ffffff;
+  --gh-border-default: #20252c;
+  --gh-border-muted: #20252c;
+  --gh-fg-default: #0e1116;
+  --gh-fg-muted: #0e1116;
+  --gh-fg-subtle: #57606a;
+  --gh-accent-fg: #0349b4;
+  --gh-accent-emphasis: #0349b4;
+  --gh-accent-emphasis-hover: #033da8;
+  --gh-accent-subtle: #cfe8ff;
+  --gh-accent-muted: rgba(3, 73, 180, 0.12);
+  --gh-neutral-muted: rgba(1, 4, 9, 0.08);
+  --gh-neutral-emphasis: #0e1116;
+  --gh-success-fg: #116329;
+  --gh-danger-fg: #a40e26;
+  --gh-attention-fg: #7d4e00;
+  --gh-done-fg: #6639ba;
+  --gh-shadow-rest: none;
+  --gh-shadow-small: 0 1px 3px rgba(1, 4, 9, 0.2);
+  --gh-shadow-overlay: 0 8px 24px rgba(1, 4, 9, 0.3);
+  --gh-border-width: 2px;
+  --gh-scrim: rgba(1, 4, 9, 0.5);
+  --gh-on-emphasis: #ffffff;
+}
+
+/* 配色 5：Dark High Contrast（同上，反相） */
+[data-gh-theme='dark-hc'] {
+  --gh-canvas-default: #0a0c10;
+  --gh-canvas-subtle: #010409;
+  --gh-canvas-inset: #0a0c10;
+  --gh-canvas-overlay: #0a0c10;
+  --gh-border-default: #7a828e;
+  --gh-border-muted: #7a828e;
+  --gh-fg-default: #f0f3f6;
+  --gh-fg-muted: #f0f3f6;
+  --gh-fg-subtle: #9ea7b3;
+  --gh-accent-fg: #71b7ff;
+  --gh-accent-emphasis: #71b7ff;
+  --gh-accent-emphasis-hover: #91c0ff;
+  --gh-accent-subtle: #0c2d6d;
+  --gh-accent-muted: rgba(113, 183, 255, 0.14);
+  --gh-neutral-muted: rgba(240, 243, 246, 0.12);
+  --gh-neutral-emphasis: #f0f3f6;
+  --gh-success-fg: #4ac26b;
+  --gh-danger-fg: #ff8182;
+  --gh-attention-fg: #f0b72f;
+  --gh-done-fg: #dbb7ff;
+  --gh-shadow-rest: none;
+  --gh-shadow-small: 0 1px 3px rgba(1, 4, 9, 0.6);
+  --gh-shadow-overlay: 0 8px 24px rgba(1, 4, 9, 0.9);
+  --gh-border-width: 2px;
+  --gh-scrim: rgba(1, 4, 9, 0.7);
+  --gh-on-emphasis: #0a0c10;
+}
+
+/* ---------- 应用令牌映射（--gh-* → 启动器通用令牌） ---------- */
+/*   组件只吃通用令牌，不直接吃 Primer 色值 —— 与 M3 的 color role 同一思路。 */
+
+[data-skin='github'] {
+  /* 形状：Primer 的控件圆角是 6px（GitHub 标志性的小圆角），卡片 12px。 */
+  --gh-radius-control: 6px;
+  --gh-radius-medium: 12px;
+  --gh-radius-full: 999px;
+
+  /* 字体：沿用启动器默认栈并补上 Primer 里的几个面。
+     刻意不加 -apple-system / BlinkMacSystemFont（macOS 专有，见 body 上的约定）。 */
+  --text-primary: var(--gh-fg-default);
+  --text-secondary: var(--gh-fg-muted);
+  --text-tertiary: var(--gh-fg-subtle);
+
+  /* 实色表面：Primer 没有磨砂、没有受光渐变、没有高光伪元素。 */
+  --glass-bg: var(--gh-canvas-default);
+  --glass-bg-strong: var(--gh-canvas-overlay);
+  --glass-bg-soft: var(--gh-canvas-subtle);
+  --glass-border: var(--gh-border-default);
+  --glass-highlight: transparent;
+  --glass-shadow: var(--gh-shadow-rest);
+  --surface-shade: none;
+  --surface-shade-inset: none;
+  --control-raised-blur: none;
+  --control-well-blur: none;
+  --control-hover-brightness: 1;
+
+  /* Primer 的描边式控件：凸起用 shadow-small，凹陷用一条 border.default 实边 */
+  --glass-shadow-control: 0 0 0 1px var(--gh-border-default), var(--gh-shadow-small);
+  --glass-shadow-well: inset 0 0 0 1px var(--gh-border-default);
+
+  /* 接管强调色：Primer 的品牌蓝，不跟随用户的自定义主题色 */
+  --fill-primary: var(--gh-accent-emphasis);
+  --fill-primary-hover: var(--gh-accent-emphasis-hover);
+  --fill-secondary: var(--gh-neutral-muted);
+  --fill-secondary-hover: var(--gh-neutral-emphasis);
+  --fill-danger: var(--gh-danger-fg);
+  --fill-success: var(--gh-success-fg);
+
+  --chip-bg: var(--gh-accent-subtle);
+  --divider: var(--gh-border-muted);
+  --scrim: var(--gh-scrim);
+  --surface-flat: var(--gh-canvas-default);
+  --bg-flat: var(--gh-canvas-subtle);
+  --wallpaper-scrim: none;
+
+  /* 形状 / 材质（归一化，供自定义主页自适应） */
+  --radius-control: var(--gh-radius-control);
+  --radius-card: var(--gh-radius-medium);
+  --radius-full: var(--gh-radius-full);
+  --surface-material: solid;
+  --surface-blur: none;
+  --surface-border-width: var(--gh-border-width);
+}
+
+/* 子主题可以与「外观 → 主题」的明暗不一致（Primer 就是这个行为），
+   所以 color-scheme（滚动条、原生控件、表单默认态）要跟着实际配色走，
+   不能继续吃 data-theme 推导出来的那个。 */
+[data-skin='github']:is([data-gh-theme='light'], [data-gh-theme='light-hc']) {
+  color-scheme: light;
+}
+[data-skin='github']:is([data-gh-theme='dark'], [data-gh-theme='dimmed'], [data-gh-theme='dark-hc']) {
+  color-scheme: dark;
+}
+
+/* ---- 窗口控制按钮：Primer 的 6px control radius ----
+   关闭态沿用 Primer 的 danger.fg #cf222e（白字 5.4:1），
+   悬停底色用 accent.subtle，与 Primer 交互态的取色一致。 */
+[data-skin='github'] .winbtn {
+  --winbtn-radius: var(--gh-radius-control);
+  --winbtn-hover-bg: var(--gh-accent-subtle);
+  --winbtn-hover-fg: var(--gh-fg-default);
+  --winbtn-danger-bg: var(--gh-danger-fg);
+  --winbtn-danger-fg: #ffffff;
+}
+/* Primer 的 Label：药丸形、neutral-muted 底 + 一圈 border.muted，灰字，无光晕。
+   （字色不用另写：--text-secondary 在这套皮肤里本来就指向 --gh-fg-muted。） */
+[data-skin='github'] .status-pill {
+  --status-pill-radius: var(--gh-radius-full);
+  --status-pill-border-width: 1px;
+  --status-pill-border-color: var(--gh-border-muted);
+  --dot-glow: none;
+  --dot-glow-weak: none;
+}
+
+/* Primer 的正文栈：在启动器默认栈之后补 Noto Sans / Helvetica / Arial */
+[data-skin='github'] body {
+  font-family: 'Noto Sans', Helvetica, Arial, 'Segoe UI Variable', 'Segoe UI Variable Text', 'Segoe UI',
+    'Microsoft YaHei UI', 'Microsoft YaHei', system-ui, sans-serif;
+}
+
+/* ---------- 组件（五套配色共用结构，只吃 --gh-*） ---------- */
+
+/* 实色表面：关掉磨砂、受光渐变与玻璃皮肤那两个伪元素 */
+[data-skin='github'] :is(.glass, .glass-strong, .glass-soft) {
+  backdrop-filter: none;
+}
+[data-skin='github'] :is(.glass, .glass-strong, .glass-soft)::before,
+[data-skin='github'] :is(.glass, .glass-strong, .glass-soft)::after {
+  display: none;
+}
+/* 鼠标光晕是玻璃皮肤的趣味件，Primer 里没有 */
+[data-skin='github'] .cursor-glow {
+  display: none;
+}
+
+/* 形状阶：卡片 12px、浮层 12px；控件一律 6px。
+   .chip 刻意不放进下面那条：Primer 的 Label 是全圆角药丸（见后面的 chip 规则），
+   而 :is() 取的是参数里最高的特异性 —— 其中 `.mica-well > button` 这一项把整条
+   抬到 (0,2,1)，会反过来压过后面那条 (0,2,0) 的单类 chip 规则。 */
+[data-skin='github'] .glass {
+  border-radius: var(--gh-radius-medium);
+}
+[data-skin='github'] .glass-strong {
+  border-radius: var(--gh-radius-medium);
+}
+[data-skin='github'] .glass-soft {
+  border-radius: var(--gh-radius-control);
+}
+[data-skin='github'] :is(.btn, .mica, .mica-well, .mica-well > button, .input) {
+  border-radius: var(--gh-radius-control);
+}
+/* 描边宽度也走令牌：高对比两档要的是「实打实的边界」而不是弱分隔线，
+   而 .glass 基础样式里写死了 1px，这里必须显式改写才能吃到 --gh-border-width。 */
+[data-skin='github'] :is(.glass, .glass-strong, .glass-soft) {
+  border: var(--gh-border-width) solid var(--gh-border-default);
+}
+
+/* 浮层（弹窗 / 下拉 / 右键菜单）用 Primer 的 overlay 阴影抬起来 */
+[data-skin='github'] .glass-strong {
+  box-shadow: var(--gh-shadow-overlay);
+}
+
+/* ---- 按钮（Button：描边 + 强调色实底）----
+   Primer 的按钮即使有底色也带 1px 描边，按下/悬停靠换底色而不是缩放。 */
+[data-skin='github'] .btn {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  box-shadow: 0 0 0 1px var(--gh-border-default);
+}
+[data-skin='github'] .btn:active {
+  transform: none;
+}
+[data-skin='github'] .btn-primary {
+  background: var(--gh-accent-emphasis);
+  color: var(--gh-on-emphasis);
+  box-shadow: 0 0 0 1px transparent;
+}
+[data-skin='github'] .btn-primary:hover:not(:disabled) {
+  background: var(--gh-accent-emphasis-hover);
+  box-shadow: 0 0 0 1px transparent;
+}
+[data-skin='github'] .btn-secondary {
+  background-color: var(--gh-accent-subtle);
+  background-image: none;
+  color: var(--gh-accent-fg);
+  box-shadow: 0 0 0 1px var(--gh-border-default);
+}
+[data-skin='github'] .btn-secondary:hover:not(:disabled) {
+  background-color: var(--gh-accent-muted);
+  filter: none;
+  box-shadow: 0 0 0 1px var(--gh-border-default);
+}
+[data-skin='github'] .btn-danger {
+  background: var(--gh-danger-fg);
+  color: var(--gh-on-emphasis);
+  box-shadow: 0 0 0 1px transparent;
+}
+
+/* ---- 输入框（TextField：canvas-inset 底 + accent 焦点环）---- */
+[data-skin='github'] .input:not(.select-seamless) {
+  height: 32px;
+  padding: 0 8px;
+  background-color: var(--gh-canvas-inset);
+  background-image: none;
+  border: var(--gh-border-width) solid var(--gh-border-default);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+[data-skin='github'] .input:not(.select-seamless)::placeholder {
+  color: var(--gh-fg-subtle);
+}
+[data-skin='github'] .input:not(.select-seamless):focus {
+  border-color: var(--gh-accent-emphasis);
+  box-shadow: 0 0 0 3px var(--gh-accent-muted);
+}
+[data-skin='github'] textarea.input,
+[data-skin='github'] .input.select-2line:not(.select-seamless) {
+  height: auto;
+  min-height: 32px;
+  padding: 6px 8px;
+}
+[data-skin='github'] .glass-soft .select-seamless {
+  background-color: transparent;
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+[data-skin='github'] .glass-soft .select-seamless:hover {
+  background-color: var(--gh-neutral-muted);
+}
+[data-skin='github'] .glass-soft .select-seamless:focus-visible {
+  box-shadow: 0 0 0 3px var(--gh-accent-muted);
+}
+
+/* ---- 分段 / 按钮组（Button group）----
+   Primer 的按钮组是一排共用外描边的按钮、选中项填 canvas-subtle，
+   相邻之间不画分隔线（同 M3 现在的取法）。 */
+[data-skin='github'] .mica-well {
+  background-color: transparent;
+  background-image: none;
+  border: var(--gh-border-width) solid var(--gh-border-default);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+[data-skin='github'] .mica-well .mica {
+  background-color: var(--gh-canvas-subtle);
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+[data-skin='github'] .mica-well > button:hover {
+  background-color: var(--gh-neutral-muted);
+}
+
+/* ---- chip（Primer Label：accent-subtle 底 + 全圆角）---- */
+[data-skin='github'] .chip {
+  background-color: var(--gh-accent-subtle);
+  background-image: none;
+  border: var(--gh-border-width) solid transparent;
+  box-shadow: none;
+  color: var(--gh-accent-fg);
+  border-radius: var(--gh-radius-full);
+}
+
+/* ---- 焦点环（Primer 的标志性 2px accent 描边）----
+   键盘可达性不能靠 hover 反馈糊弄过去：所有可聚焦元素在 :focus-visible 下
+   都要有明确的外圈。高对比两档用更粗的环。 */
+[data-skin='github'] :is(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--gh-accent-fg);
+  outline-offset: -1px;
+  border-radius: var(--gh-radius-control);
+}
+
+/* ---- 选中文本 / 滚动条 ---- */
+[data-skin='github'] ::selection {
+  background: var(--gh-accent-muted);
+  color: var(--gh-fg-default);
+}
+[data-skin='github'] ::-webkit-scrollbar-thumb {
+  background: var(--gh-neutral-emphasis);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+[data-skin='github'] ::-webkit-scrollbar-thumb:hover {
+  background: var(--gh-accent-fg);
+  background-clip: padding-box;
+}
+
+/* ---- 排版：Primer 的标题字重偏轻、正文无负追踪 ---- */
+[data-skin='github'] .display {
+  font-size: 32px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+[data-skin='github'] .title {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+[data-skin='github'] .headline {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+[data-skin='github'] .caption {
+  letter-spacing: 0;
+}
+
+/* ---- 背景：Primer 的画布是实色 ----
+   与 M3 同一处理：背景预设（data-bg）与自定义壁纸在 GitHub 皮肤下都不生效。
+   选择器带上 :root 与 data-wallpaper 才能压过上面那条为抬优先级而写的壁纸规则。 */
+:root[data-skin='github'] .app-background,
+:root[data-skin='github'][data-theme][data-wallpaper='on'] .app-background {
+  background: var(--gh-canvas-default);
+  background-image: none;
+}
+:root[data-skin='github'][data-theme][data-wallpaper='on'] .app-background::before {
+  display: none;
+}
+
+/* ====================================================================
+   WinUI 2 / WinUI 3 —— 微软 Fluent 设计系统
+   --------------------------------------------------------------------
+   两套**独立**的设计系统，不是同一套换配色，差异落在四处硬指标上：
+
+     维度        WinUI 3（Win11）        WinUI 2（UWP / Win10）
+     ---------   ---------------------   ---------------------
+     材质        Mica 云母               Acrylic 亚克力
+     控件圆角    4px（按钮）/ 8px（卡）   0px（按钮）/ 2px（卡）
+     字体        Segoe UI Variable      Segoe UI
+     密度        宽松，命中区 ≥ 32px      紧凑，密集排布
+
+   两者都**接管** --fill-primary：Fluent 的品牌蓝就是它们的强调色
+   （Win11 #0067C0 / Win10 #0078D4），不跟随用户的自定义主题色，
+   与 material / github 两套实色皮肤的处理一致（对照 app.ts 的
+   windowBackgroundColor()：两套皮肤的底色都是实色，背景预设与壁纸不生效）。
+   ==================================================================== */
+
+/* ====================================================================
+   皮肤一：WinUI 3（Windows 11）
+   ==================================================================== */
+
+[data-skin='winui3'] {
+  /* Mica 基底：与 app.ts 的 WINUI3_CANVAS 逐字一致（改一处必须同步另一处） */
+  --wu3-canvas: #f3f3f3;
+  --wu3-canvas-subtle: #eeeeee;
+  /* 卡片 = Mica Alt（比底色再抬一层，Win11 里就是这么分层的） */
+  --wu3-layer: rgba(255, 255, 255, 0.7);
+  --wu3-layer-strong: rgba(255, 255, 255, 0.85);
+  --wu3-layer-soft: rgba(255, 255, 255, 0.5);
+  --wu3-border: rgba(0, 0, 0, 0.0578);
+  --wu3-border-strong: rgba(0, 0, 0, 0.0956);
+  --wu3-text: #1a1a1a;
+  --wu3-text-secondary: rgba(0, 0, 0, 0.6063);
+  --wu3-text-tertiary: rgba(0, 0, 0, 0.4458);
+  --wu3-accent: #0067c0;
+  --wu3-accent-hover: #0078d4;
+  --wu3-accent-soft: rgba(0, 103, 192, 0.09);
+  --wu3-on-accent: #ffffff;
+  --wu3-danger: #b10e1c;
+  --wu3-success: #0f7b0f;
+  --wu3-scrim: rgba(0, 0, 0, 0.3);
+  /* 形状阶：Win11 的 CardCornerRadius 是 8px，ControlCornerRadius 是 4px */
+  --wu3-radius-control: 4px;
+  --wu3-radius-card: 8px;
+  /* Win11 的阴影很克制：只有一层几乎不可见的投影，靠分层而非投影表达高度 */
+  --wu3-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.08);
+  --wu3-shadow-flyout: 0 8px 32px rgba(0, 0, 0, 0.14);
+  --wu3-border-width: 1px;
+}
+
+[data-skin='winui3'][data-theme='dark'] {
+  --wu3-canvas: #202020;
+  --wu3-canvas-subtle: #1c1c1c;
+  --wu3-layer: rgba(255, 255, 255, 0.0512);
+  --wu3-layer-strong: rgba(255, 255, 255, 0.0837);
+  --wu3-layer-soft: rgba(255, 255, 255, 0.0326);
+  --wu3-border: rgba(255, 255, 255, 0.0698);
+  --wu3-border-strong: rgba(255, 255, 255, 0.1);
+  --wu3-text: #ffffff;
+  --wu3-text-secondary: rgba(255, 255, 255, 0.786);
+  --wu3-text-tertiary: rgba(255, 255, 255, 0.5442);
+  --wu3-accent: #60cdff;
+  --wu3-accent-hover: #7ad6ff;
+  --wu3-accent-soft: rgba(96, 205, 255, 0.12);
+  --wu3-on-accent: #000000;
+  --wu3-danger: #ff99a4;
+  --wu3-success: #6ccb5f;
+  --wu3-scrim: rgba(0, 0, 0, 0.5);
+  --wu3-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.32);
+  --wu3-shadow-flyout: 0 8px 32px rgba(0, 0, 0, 0.48);
+}
+
+/* 令牌桥接：把 Fluent 语义映射到组件层消费的通用令牌 */
+[data-skin='winui3'] {
+  --text-primary: var(--wu3-text);
+  --text-secondary: var(--wu3-text-secondary);
+  --text-tertiary: var(--wu3-text-tertiary);
+
+  --glass-bg: var(--wu3-layer);
+  --glass-bg-strong: var(--wu3-layer-strong);
+  --glass-bg-soft: var(--wu3-layer-soft);
+  --glass-border: var(--wu3-border);
+  --glass-highlight: transparent;
+  --glass-shadow: var(--wu3-shadow-card);
+  --surface-shade: none;
+  --surface-shade-inset: none;
+  --control-raised-blur: none;
+  --control-well-blur: none;
+  --control-hover-brightness: 0.98;
+
+  --glass-shadow-control: none;
+  --glass-shadow-well: inset 0 0 0 1px var(--wu3-border-strong);
+
+  --fill-primary: var(--wu3-accent);
+  --fill-primary-hover: var(--wu3-accent-hover);
+  --fill-secondary: var(--wu3-accent-soft);
+  --fill-secondary-hover: rgba(0, 103, 192, 0.16);
+  --fill-danger: var(--wu3-danger);
+  --fill-success: var(--wu3-success);
+
+  --chip-bg: var(--wu3-accent-soft);
+  --divider: var(--wu3-border);
+  --scrim: var(--wu3-scrim);
+  --surface-flat: var(--wu3-layer);
+  --bg-flat: var(--wu3-canvas-subtle);
+  --wallpaper-scrim: none;
+
+  /* 形状 / 材质（归一化，供自定义主页自适应） */
+  --radius-control: var(--wu3-radius-control);
+  --radius-card: var(--wu3-radius-card);
+  --radius-full: 999px;
+  --surface-material: mica;
+  --surface-blur: none;
+  --surface-border-width: var(--wu3-border-width);
+}
+
+/* Win11 的正文栈：Segoe UI Variable 优先，缺失时回落 Segoe UI */
+[data-skin='winui3'] body {
+  font-family: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI',
+    'Microsoft YaHei', system-ui, sans-serif;
+}
+
+/* ---- 组件复位 ---- */
+
+/* Mica 层：关掉磨砂与玻璃皮肤那两个高光伪元素（Fluent 靠分层，不靠内高光） */
+[data-skin='winui3'] :is(.glass, .glass-strong, .glass-soft) {
+  backdrop-filter: none;
+}
+[data-skin='winui3'] :is(.glass, .glass-strong, .glass-soft)::before,
+[data-skin='winui3'] :is(.glass, .glass-strong, .glass-soft)::after {
+  display: none;
+}
+[data-skin='winui3'] .cursor-glow {
+  display: none;
+}
+
+/* 形状阶：卡片 8px、控件 4px（.chip 单独一条，见下面注释） */
+[data-skin='winui3'] .glass,
+[data-skin='winui3'] .glass-strong {
+  border-radius: var(--wu3-radius-card);
+}
+[data-skin='winui3'] .glass-soft {
+  border-radius: var(--wu3-radius-control);
+}
+[data-skin='winui3'] :is(.btn, .mica, .mica-well, .mica-well > button, .input) {
+  border-radius: var(--wu3-radius-control);
+}
+[data-skin='winui3'] :is(.glass, .glass-strong, .glass-soft) {
+  border: var(--wu3-border-width) solid var(--wu3-border);
+}
+
+/* 浮层（弹窗 / 下拉 / 右键菜单）用 flyout 阴影抬起 */
+[data-skin='winui3'] .glass-strong {
+  box-shadow: var(--wu3-shadow-flyout);
+}
+
+/* WinUI 3 的 chip 是「弱化的圆角矩形」，不是全圆药丸 */
+[data-skin='winui3'] .chip {
+  border-radius: var(--wu3-radius-control);
+}
+
+/* ---- 按钮：实底强调色 + 极轻投影，悬停只换底色不缩放 ---- */
+[data-skin='winui3'] .btn {
+  border: none;
+  box-shadow: none;
+  font-weight: 400;
+}
+[data-skin='winui3'] .btn-primary {
+  background: var(--wu3-accent);
+  color: var(--wu3-on-accent);
+}
+[data-skin='winui3'] .btn-primary:hover {
+  background: var(--wu3-accent-hover);
+}
+[data-skin='winui3'] .btn-secondary {
+  background: var(--wu3-layer);
+  color: var(--wu3-text);
+  border: var(--wu3-border-width) solid var(--wu3-border-strong);
+}
+[data-skin='winui3'] .btn-secondary:hover {
+  background: var(--wu3-layer-soft);
+}
+[data-skin='winui3'] .btn:focus-visible,
+[data-skin='winui3'] .input:focus {
+  outline: 2px solid var(--wu3-text);
+  outline-offset: 1px;
+}
+
+/* ---- 输入框：Fluent 的 TextBox 是「凹陷 + 一条底边」 ---- */
+[data-skin='winui3'] .input {
+  background: var(--wu3-layer);
+  border: var(--wu3-border-width) solid var(--wu3-border-strong);
+  border-bottom-color: var(--wu3-text-secondary);
+}
+
+/* ---- 窗口控制按钮：Fluent 的 ControlCornerRadius ----
+   WinUI 3 用 4px（窗口按钮属于 Standard 档控件），关闭红取 Win11 的 #c42b1c。 */
+[data-skin='winui3'] .winbtn {
+  --winbtn-radius: var(--wu3-radius-control);
+  --winbtn-hover-bg: var(--wu3-layer-soft);
+  --winbtn-hover-fg: var(--wu3-text);
+  --winbtn-danger-bg: #c42b1c;
+  --winbtn-danger-fg: #ffffff;
+}
+/* Win11 的 InfoBadge：4dp 圆角 + 1px 底描边，不做发光（字色沿用 --text-secondary）。 */
+[data-skin='winui3'] .status-pill {
+  --status-pill-radius: var(--wu3-radius-control);
+  --status-pill-border-width: 1px;
+  --status-pill-border-color: var(--wu3-border);
+  --dot-glow: none;
+  --dot-glow-weak: none;
+}
+
+/* ---- 滚动条：Win11 的细滚动条，滑块用中性档、悬停才变强调色 ---- */
+[data-skin='winui3'] ::-webkit-scrollbar-thumb {
+  background: var(--wu3-border-strong);
+  background-clip: padding-box;
+}
+[data-skin='winui3'] ::-webkit-scrollbar-thumb:hover {
+  background: var(--wu3-text-secondary);
+  background-clip: padding-box;
+}
+
+/* ---- 排版：Segoe UI Variable Display 用于大标题，字重比默认栈轻 ---- */
+[data-skin='winui3'] .display {
+  font-family: 'Segoe UI Variable Display', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+[data-skin='winui3'] .title {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+[data-skin='winui3'] .headline {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* ---- 背景：Mica 基底是实色，背景预设与壁纸都不生效 ----
+   选择器带 :root 与 data-wallpaper 才能压过上面那条为抬优先级而写的壁纸规则。 */
+:root[data-skin='winui3'] .app-background,
+:root[data-skin='winui3'][data-theme][data-wallpaper='on'] .app-background {
+  background: var(--wu3-canvas);
+  background-image: none;
+}
+:root[data-skin='winui3'][data-theme][data-wallpaper='on'] .app-background::before {
+  display: none;
+}
+
+/* ====================================================================
+   皮肤二：WinUI 2（UWP / Windows 10）
+   --------------------------------------------------------------------
+   与 WinUI 3 的分水岭：Acrylic 而非 Mica、直角而非 4px、紧凑而非宽松。
+   Acrylic 在 Windows 10 里是「透出背景的半透明 + 强模糊」，但本启动器
+   把壁纸换成了实色画布，模糊实际无内容可采，所以这里同样退成 tint 处理 ——
+   差异保留在**层间对比更明显**（Acrylic 的层比 Mica 更透）与直角上。
+   ==================================================================== */
+
+[data-skin='winui2'] {
+  /* Acrylic 基底：与 app.ts 的 WINUI2_CANVAS 逐字一致 */
+  --wu2-canvas: #f0f0f0;
+  --wu2-canvas-subtle: #e6e6e6;
+  /* Acrylic 层比 Mica 更透：Win10 的 Acrylic tint 约 80% 不透明度 */
+  --wu2-layer: rgba(255, 255, 255, 0.8);
+  --wu2-layer-strong: rgba(255, 255, 255, 0.92);
+  --wu2-layer-soft: rgba(255, 255, 255, 0.6);
+  --wu2-border: rgba(0, 0, 0, 0.1);
+  --wu2-border-strong: rgba(0, 0, 0, 0.16);
+  --wu2-text: #000000;
+  --wu2-text-secondary: rgba(0, 0, 0, 0.54);
+  --wu2-text-tertiary: rgba(0, 0, 0, 0.38);
+  --wu2-accent: #0078d4;
+  --wu2-accent-hover: #2a80c0;
+  --wu2-accent-soft: rgba(0, 120, 212, 0.08);
+  --wu2-on-accent: #ffffff;
+  --wu2-danger: #a4262c;
+  --wu2-success: #107c10;
+  --wu2-scrim: rgba(0, 0, 0, 0.4);
+  /* 形状阶：UWP 的 Button 是直角，Card / Flyout 是 0~2px */
+  --wu2-radius-control: 0px;
+  --wu2-radius-card: 2px;
+  --wu2-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.12);
+  --wu2-shadow-flyout: 0 4px 20px rgba(0, 0, 0, 0.24);
+  --wu2-border-width: 1px;
+}
+
+[data-skin='winui2'][data-theme='dark'] {
+  --wu2-canvas: #1f1f1f;
+  --wu2-canvas-subtle: #191919;
+  --wu2-layer: rgba(255, 255, 255, 0.06);
+  --wu2-layer-strong: rgba(255, 255, 255, 0.1);
+  --wu2-layer-soft: rgba(255, 255, 255, 0.04);
+  --wu2-border: rgba(255, 255, 255, 0.1);
+  --wu2-border-strong: rgba(255, 255, 255, 0.16);
+  --wu2-text: #ffffff;
+  --wu2-text-secondary: rgba(255, 255, 255, 0.72);
+  --wu2-text-tertiary: rgba(255, 255, 255, 0.48);
+  --wu2-accent: #4cc2ff;
+  --wu2-accent-hover: #7ad6ff;
+  --wu2-accent-soft: rgba(76, 194, 255, 0.12);
+  --wu2-on-accent: #000000;
+  --wu2-danger: #f1707b;
+  --wu2-success: #52e150;
+  --wu2-scrim: rgba(0, 0, 0, 0.6);
+  --wu2-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --wu2-shadow-flyout: 0 4px 20px rgba(0, 0, 0, 0.56);
+}
+
+/* 令牌桥接 */
+[data-skin='winui2'] {
+  --text-primary: var(--wu2-text);
+  --text-secondary: var(--wu2-text-secondary);
+  --text-tertiary: var(--wu2-text-tertiary);
+
+  --glass-bg: var(--wu2-layer);
+  --glass-bg-strong: var(--wu2-layer-strong);
+  --glass-bg-soft: var(--wu2-layer-soft);
+  --glass-border: var(--wu2-border);
+  --glass-highlight: transparent;
+  --glass-shadow: var(--wu2-shadow-card);
+  --surface-shade: none;
+  --surface-shade-inset: none;
+  --control-raised-blur: none;
+  --control-well-blur: none;
+  --control-hover-brightness: 0.97;
+
+  --glass-shadow-control: none;
+  --glass-shadow-well: inset 0 0 0 1px var(--wu2-border-strong);
+
+  --fill-primary: var(--wu2-accent);
+  --fill-primary-hover: var(--wu2-accent-hover);
+  --fill-secondary: var(--wu2-accent-soft);
+  --fill-secondary-hover: rgba(0, 120, 212, 0.14);
+  --fill-danger: var(--wu2-danger);
+  --fill-success: var(--wu2-success);
+
+  --chip-bg: var(--wu2-accent-soft);
+  --divider: var(--wu2-border);
+  --scrim: var(--wu2-scrim);
+  --surface-flat: var(--wu2-layer);
+  --bg-flat: var(--wu2-canvas-subtle);
+  --wallpaper-scrim: none;
+
+  /* 形状 / 材质（归一化，供自定义主页自适应） */
+  --radius-control: var(--wu2-radius-control);
+  --radius-card: var(--wu2-radius-card);
+  --radius-full: 999px;
+  --surface-material: acrylic;
+  --surface-blur: none;
+  --surface-border-width: var(--wu2-border-width);
+}
+
+/* UWP 的正文栈：只有 Segoe UI，没有 Variable 字面 */
+[data-skin='winui2'] body {
+  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', system-ui, sans-serif;
+}
+
+/* ---- 组件复位 ---- */
+[data-skin='winui2'] :is(.glass, .glass-strong, .glass-soft) {
+  backdrop-filter: none;
+}
+[data-skin='winui2'] :is(.glass, .glass-strong, .glass-soft)::before,
+[data-skin='winui2'] :is(.glass, .glass-strong, .glass-soft)::after {
+  display: none;
+}
+[data-skin='winui2'] .cursor-glow {
+  display: none;
+}
+
+[data-skin='winui2'] .glass,
+[data-skin='winui2'] .glass-strong {
+  border-radius: var(--wu2-radius-card);
+}
+[data-skin='winui2'] .glass-soft {
+  border-radius: var(--wu2-radius-control);
+}
+[data-skin='winui2'] :is(.btn, .mica, .mica-well, .mica-well > button, .input, .chip) {
+  border-radius: var(--wu2-radius-control);
+}
+[data-skin='winui2'] :is(.glass, .glass-strong, .glass-soft) {
+  border: var(--wu2-border-width) solid var(--wu2-border);
+}
+
+[data-skin='winui2'] .glass-strong {
+  box-shadow: var(--wu2-shadow-flyout);
+}
+
+/* ---- 按钮：UWP 的经典实底矩形，无圆角无投影 ---- */
+[data-skin='winui2'] .btn {
+  border: none;
+  box-shadow: none;
+  font-weight: 400;
+}
+[data-skin='winui2'] .btn-primary {
+  background: var(--wu2-accent);
+  color: var(--wu2-on-accent);
+}
+[data-skin='winui2'] .btn-primary:hover {
+  background: var(--wu2-accent-hover);
+}
+[data-skin='winui2'] .btn-secondary {
+  background: transparent;
+  color: var(--wu2-text);
+  border: var(--wu2-border-width) solid var(--wu2-border-strong);
+}
+[data-skin='winui2'] .btn-secondary:hover {
+  background: var(--wu2-layer-soft);
+}
+[data-skin='winui2'] .btn:focus-visible,
+[data-skin='winui2'] .input:focus {
+  outline: 1px dotted var(--wu2-text);
+  outline-offset: -4px;
+}
+
+/* ---- 输入框：UWP 的 TextBox 也是凹陷式，底边更深 ---- */
+[data-skin='winui2'] .input {
+  background: var(--wu2-layer-soft);
+  border: var(--wu2-border-width) solid var(--wu2-border-strong);
+  border-bottom: 2px solid var(--wu2-text-secondary);
+}
+
+/* ---- 窗口控制按钮：UWP 是直角，关闭红取 Win10 的 #e81123 ---- */
+[data-skin='winui2'] .winbtn {
+  --winbtn-radius: var(--wu2-radius-control);
+  --winbtn-hover-bg: var(--wu2-layer-soft);
+  --winbtn-hover-fg: var(--wu2-text);
+  --winbtn-danger-bg: #e81123;
+  --winbtn-danger-fg: #ffffff;
+}
+/* UWP 的徽标：直角（--wu2-radius-control 为 0）+ 1px 描边，同样不发光。 */
+[data-skin='winui2'] .status-pill {
+  --status-pill-radius: var(--wu2-radius-control);
+  --status-pill-border-width: 1px;
+  --status-pill-border-color: var(--wu2-border);
+  --dot-glow: none;
+  --dot-glow-weak: none;
+}
+
+/* ---- 滚动条：Win10 的宽滚动条 ---- */
+[data-skin='winui2'] ::-webkit-scrollbar-thumb {
+  background: var(--wu2-border-strong);
+  background-clip: padding-box;
+}
+[data-skin='winui2'] ::-webkit-scrollbar-thumb:hover {
+  background: var(--wu2-text-secondary);
+  background-clip: padding-box;
+}
+
+/* ---- 排版：UWP 的标题字重偏粗（Semibold），没有 Variable Display ---- */
+[data-skin='winui2'] .display {
+  font-weight: 300;
+  letter-spacing: 0;
+}
+[data-skin='winui2'] .title {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+[data-skin='winui2'] .headline {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* ---- 背景：Acrylic 基底是实色，背景预设与壁纸都不生效 ---- */
+:root[data-skin='winui2'] .app-background,
+:root[data-skin='winui2'][data-theme][data-wallpaper='on'] .app-background {
+  background: var(--wu2-canvas);
+  background-image: none;
+}
+:root[data-skin='winui2'][data-theme][data-wallpaper='on'] .app-background::before {
+  display: none;
+}
+
+/* ====================================================================
+   我的世界（基岩版）风格
+   --------------------------------------------------------------------
+   视觉来源是基岩版的**库存 / 创造模式 GUI**，也就是玩家最熟悉的那块灰：
+
+     · 全部直角，一个圆角都没有（MC 的 GUI 从来不圆）
+     · 立体倒角（bevel）：面板与按钮都是「左上提亮 / 右下沉暗」的 2px 双向描边，
+       槽位（slot）反过来是「左上压暗 / 右下提亮」的凹陷，模拟物品栏格子
+     · 库存面板灰 #C6C6C6（浅色档）／ 石头深灰 #1E1E1E（深色档）
+     · 强调色取草方块绿，正文字体优先 Minecraftia / Monocraft 这类像素字体
+
+   底色与 app.ts 的 MINECRAFT_CANVAS 逐字一致。
+   ==================================================================== */
+
+[data-skin='minecraft'] {
+  /* 浅色档 = 经典库存面板灰。与原版一致的是「浅底 + 深字」：
+     面板和画布几乎同明度，**层级靠倒角和硬投影表达，而不是靠明度差**——
+     这样文字色只需保证对 #c6c6c6 可读，就能同时覆盖画布、卡片、输入框。 */
+  --mc-canvas: #c6c6c6;
+  /* 内凹槽 / 输入框底：抬到 #b0b0b0 而不是更暗的灰，否则 #3f3f3f 的正文压上去只有 4.4:1 */
+  --mc-canvas-subtle: #b0b0b0;
+  --mc-panel: #d0d0d0;
+  --mc-panel-strong: #a0a0a0;
+  --mc-panel-soft: #b8b8b8;
+  /* 立体倒角的两档色：亮边 / 暗边 */
+  --mc-bevel-light: #ffffff;
+  --mc-bevel-dark: #3a3a3a;
+  /* 三级文字色都压到 ≥5:1（对 #c6c6c6），否则小字在灰底上会糊成一片。
+     secondary/tertiary 同时会被自定义主页经 --hc-text-* 继承，必须自身达标。 */
+  --mc-text: #3f3f3f; /* 6.2:1 */
+  --mc-text-secondary: #454545; /* 5.6:1 */
+  --mc-text-tertiary: #4a4a4a; /* 5.2:1 */
+  /* 语义色刻意取深：既要在浅画布上作正文色，又要在浅 chip 底上作 chip 字色。 */
+  --mc-accent: #345214; /* 草方块绿（深）：对 #d6d6d6 为 6.1:1 */
+  --mc-accent-hover: #3d611a;
+  --mc-btn-accent: #4a7a24; /* 按钮底色：白字 5.1:1，比字色亮一档才像「可点」 */
+  --mc-btn-accent-hover: #3d611a; /* 悬停**变深**而不是变浅：白字要维持 ≥4.5:1，
+                                    往浅走只会越悬停越看不清（#588f2c 只剩 3.9:1）。 */
+  --mc-on-accent: #ffffff;
+  --mc-danger: #8b1a1a; /* 5.4:1 */
+  --mc-success: #2f5c14; /* 4.6:1 */
+  --mc-chip-bg: #d6d6d6;
+  /* 浅底深字：黑影会糊成第二份字形，故不加投影 */
+  --mc-text-shadow: none;
+  --mc-scrim: rgba(0, 0, 0, 0.55);
+  --mc-grid-a: rgba(0, 0, 0, 0.045);
+  --mc-grid-b: rgba(0, 0, 0, 0.045);
+  --mc-border-width: 2px;
+  --mc-radius: 0px;
+  --mc-shadow-card: 3px 3px 0 rgba(0, 0, 0, 0.28);
+  --mc-shadow-flyout: 4px 4px 0 rgba(0, 0, 0, 0.4);
+}
+
+[data-skin='minecraft'][data-theme='dark'] {
+  /* 深色档 = 现代基岩的石头深灰 */
+  --mc-canvas: #1e1e1e;
+  --mc-canvas-subtle: #141414;
+  --mc-panel: #2b2b2b;
+  --mc-panel-strong: #3d3d3d;
+  --mc-panel-soft: #242424;
+  --mc-bevel-light: #5a5a5a;
+  --mc-bevel-dark: #0d0d0d;
+  --mc-text: #ffffff; /* 17.4:1 */
+  --mc-text-secondary: #b0b0b0; /* 8.1:1 */
+  --mc-text-tertiary: #8a8a8a; /* 5.2:1 */
+  /* 深色档反过来了：语义色必须**亮**，才能在深 chip 底上读得出来（5.4:1）。 */
+  --mc-accent: #7cbd6b;
+  --mc-accent-hover: #8fd07d;
+  --mc-btn-accent: #4a7a24;
+  --mc-btn-accent-hover: #588f2c;
+  --mc-on-accent: #ffffff;
+  --mc-danger: #ff9a9a; /* 5.4:1 */
+  --mc-success: #8ed67c;
+  --mc-chip-bg: #3d3d3d;
+  /* 深底浅字：这才是 MC 原版的用武之地，投影落在字的暗侧，读作立体而非重影 */
+  --mc-text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.75);
+  --mc-scrim: rgba(0, 0, 0, 0.7);
+  --mc-grid-a: rgba(255, 255, 255, 0.022);
+  --mc-grid-b: rgba(255, 255, 255, 0.022);
+  --mc-shadow-card: 3px 3px 0 rgba(0, 0, 0, 0.55);
+  --mc-shadow-flyout: 4px 4px 0 rgba(0, 0, 0, 0.65);
+}
+
+/* 令牌桥接 */
+[data-skin='minecraft'] {
+  --text-primary: var(--mc-text);
+  --text-secondary: var(--mc-text-secondary);
+  --text-tertiary: var(--mc-text-tertiary);
+
+  --glass-bg: var(--mc-panel);
+  --glass-bg-strong: var(--mc-panel-strong);
+  --glass-bg-soft: var(--mc-panel-soft);
+  --glass-border: var(--mc-bevel-dark);
+  --glass-highlight: var(--mc-bevel-light);
+  --glass-shadow: var(--mc-shadow-card);
+  --surface-shade: none;
+  --surface-shade-inset: none;
+  --control-raised-blur: none;
+  --control-well-blur: none;
+  --control-hover-brightness: 1.12;
+
+  /* 控件的凸起投影也用同一套双向描边（见下方组件复位里的 border-color） */
+  --glass-shadow-control: none;
+  --glass-shadow-well: none;
+
+  --fill-primary: var(--mc-accent);
+  --fill-primary-hover: var(--mc-accent-hover);
+  --fill-secondary: var(--mc-panel-soft);
+  --fill-secondary-hover: var(--mc-panel-strong);
+  --fill-danger: var(--mc-danger);
+  --fill-success: var(--mc-success);
+
+  /* chip 的底色单独一档：chip 文字是内联写的语义色（--fill-primary / --fill-danger /
+     riskBadge 自带色），与画布底色不能同明度，否则「使用中 / 安全 / 已封禁」这类
+     小标签会糊成一片（浅色档给浅底、深色档给深底，都是朝语义色的反方向取）。 */
+  --chip-bg: var(--mc-chip-bg);
+  --divider: var(--mc-bevel-dark);
+  --scrim: var(--mc-scrim);
+  --surface-flat: var(--mc-panel);
+  --bg-flat: var(--mc-canvas-subtle);
+  --wallpaper-scrim: none;
+
+  /* 形状 / 材质（归一化，供自定义主页自适应）：
+     全直角 + 2px 描边是这个皮肤最容易被脚本忽略的两点，所以显式给出，
+     脚本据此把圆角清零、并改用「双向描边」而非投影来表达层级。 */
+  --radius-control: var(--mc-radius);
+  --radius-card: var(--mc-radius);
+  --radius-full: var(--mc-radius);
+  --surface-material: solid;
+  --surface-blur: none;
+  --surface-border-width: var(--mc-border-width);
+}
+
+/* 字体栈：这里**故意不用** Minecraftia / Monocraft / Pixel Operator 这类像素字体。
+   原因很实际：它们只覆盖拉丁字形，不含中文（也不含日韩）。放进栈里，浏览器逐字形回退——
+   同一行里「3D」走像素字体、「云母」走雅黑，于是同一句话裂成两款字体，
+   正是本皮肤最初「字体有两个」的成因。
+   像素字体也没有一个能覆盖中文的：要真像素化只能自带一套含 CJK 的点阵字，
+   体积与授权都不可行。
+   所以本皮肤的「MC 味」全部由**形状（直角 + 立体倒角）、材质、配色、密度**承担，
+   字体与其余皮肤一样走系统 UI 字体栈 —— 这样至少是**一款**字体，不会裂。 */
+[data-skin='minecraft'] body,
+[data-skin='minecraft'] input,
+[data-skin='minecraft'] button,
+[data-skin='minecraft'] select,
+[data-skin='minecraft'] textarea {
+  font-family: 'Microsoft YaHei UI', 'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+/* ---- 组件复位 ---- */
+
+/* 实色 + 硬投影：关掉磨砂与玻璃皮肤那两个高光伪元素 */
+[data-skin='minecraft'] :is(.glass, .glass-strong, .glass-soft) {
+  backdrop-filter: none;
+}
+[data-skin='minecraft'] :is(.glass, .glass-strong, .glass-soft)::before,
+[data-skin='minecraft'] :is(.glass, .glass-strong, .glass-soft)::after {
+  display: none;
+}
+[data-skin='minecraft'] .cursor-glow {
+  display: none;
+}
+
+/* 全直角 —— MC 的 GUI 没有任何圆角 */
+[data-skin='minecraft'] :is(.glass, .glass-strong, .glass-soft, .btn, .chip, .mica, .mica-well, .mica-well > button, .input, .glass * , .glass-strong *, .glass-soft *, .btn *, .chip *, .mica *, .mica-well *, .input *) {
+  border-radius: var(--mc-radius);
+}
+
+/* 上一条只覆盖了几类**容器**及其后代，但圆角在本项目里散落在容器之外：
+   标题栏 logo（rounded-[6px]）、状态徽章（rounded-full）、通知点（translate-dot）、
+   页面滚动容器（rounded-[24px]）……它们既不在 .glass 里，也不带组件类，
+   于是直角皮肤下依旧能看见圆角。逐个往选择器里补类是打地鼠——
+   每加一个带 rounded-* 的新组件就会重新漏一次。
+   所以这里对整棵子树统一归零，用「皮肤限定」代替「组件枚举」：
+   只有 Minecraft 皮肤会命中，其他皮肤一行都不受影响。
+
+   用 !important 是因为其中几处把圆角写在 style 属性上（内联样式本就该赢），
+   常规特异性压不住。作用域被 [data-skin] 限死，不会外溢。
+
+   例外：头像等「本来就该是圆的」元素也不保留——MC 皮肤的统一约定就是全直角，
+   与窗口控件、进度条等一并归零。 */
+[data-skin='minecraft'] #root * {
+  border-radius: var(--mc-radius) !important;
+}
+
+/* 立体倒角：面板与按钮「左上提亮 / 右下沉暗」，
+   border-color 的四值顺序是 上 右 下 左，正好对应 MC GUI 的光从左上来。 */
+[data-skin='minecraft'] :is(.glass, .glass-strong, .glass-soft, .btn, .chip, .mica, .mica-well > button) {
+  border: var(--mc-border-width) solid transparent;
+  border-color: var(--mc-bevel-light) var(--mc-bevel-dark) var(--mc-bevel-dark) var(--mc-bevel-light);
+  box-shadow: var(--mc-shadow-card);
+}
+
+/* 凹进去的槽位（输入框 / 凹槽）：倒角反过来，左上压暗、右下提亮 */
+[data-skin='minecraft'] .input,
+[data-skin='minecraft'] .mica-well {
+  border: var(--mc-border-width) solid transparent;
+  border-color: var(--mc-bevel-dark) var(--mc-bevel-light) var(--mc-bevel-light) var(--mc-bevel-dark);
+  box-shadow: none;
+  background: var(--mc-canvas-subtle);
+}
+
+/* 浮层（弹窗 / 下拉 / 右键菜单）用更硬的硬投影「抬起来」 */
+[data-skin='minecraft'] .glass-strong {
+  box-shadow: var(--mc-shadow-flyout);
+}
+
+/* ---- 按钮 ---- */
+[data-skin='minecraft'] .btn {
+  font-weight: 400;
+  transition: none;
+}
+[data-skin='minecraft'] .btn:hover {
+  filter: brightness(1.12);
+}
+[data-skin='minecraft'] .btn:active {
+  /* 按下 = 倒角翻面，MC 的按钮就是这个反馈 */
+  border-color: var(--mc-bevel-dark) var(--mc-bevel-light) var(--mc-bevel-light) var(--mc-bevel-dark);
+  box-shadow: none;
+}
+[data-skin='minecraft'] .btn-primary {
+  /* 用 --mc-btn-accent 而不是 --mc-accent：后者是为「浅底上的小字」压深的，
+     拿来当按钮底会显得像禁用态（MC 的按钮要亮得像一块草方块）。 */
+  background: var(--mc-btn-accent);
+  color: var(--mc-on-accent);
+  /* 显式关掉上面那条 brightness 滤镜：它会把按钮整体提亮，白字对比度跟着掉。 */
+  filter: none;
+}
+[data-skin='minecraft'] .btn-primary:hover {
+  background: var(--mc-btn-accent-hover);
+  filter: none;
+}
+[data-skin='minecraft'] .btn-secondary {
+  background: var(--mc-panel-soft);
+  color: var(--mc-text);
+}
+/* 焦点用 MC 常见的白色虚线框（就是物品名字那套描边） */
+[data-skin='minecraft'] .btn:focus-visible,
+[data-skin='minecraft'] .input:focus {
+  outline: 2px dotted #ffffff;
+  outline-offset: -3px;
+}
+
+/* ---- 窗口控制按钮 ----
+   三档做法各不相同，但都与该皮肤的其它控件同源：
+     · 常态：直角 + 2px 立体倒角（和面板同一套 bevel 色）
+     · 悬停：铺满草方块绿，白字 5.1:1 —— MC 按钮就是这样「整块点亮」的
+     · 关闭悬停：铺满红羊毛 #b02e26（白字 6.4:1），倒角亮/暗档跟着红一起加深，
+       否则红底上那圈白高光会显脏。 */
+[data-skin='minecraft'] .winbtn {
+  --winbtn-radius: var(--mc-radius);
+  --winbtn-border-width: var(--mc-border-width);
+  --winbtn-bevel-light: var(--mc-bevel-light);
+  --winbtn-bevel-dark: var(--mc-bevel-dark);
+  --winbtn-hover-bg: var(--mc-btn-accent);
+  --winbtn-hover-fg: var(--mc-on-accent);
+  --winbtn-danger-bg: #b02e26;
+  --winbtn-danger-fg: #ffffff;
+  --winbtn-danger-bevel-light: #d4453d;
+  --winbtn-danger-bevel-dark: #6d1a14;
+}
+
+/* 悬停时把倒角翻面，和 .btn:active 同一套按压反馈 */
+[data-skin='minecraft'] .winbtn:hover {
+  border-color: var(--mc-bevel-dark) var(--mc-bevel-light) var(--mc-bevel-light) var(--mc-bevel-dark);
+}
+/* 我的世界的状态牌：2px 立体倒角（左上亮、右下暗）+ 无光晕。
+   圆角与灯的点形状不用在这里写 —— 这套皮肤的 `#root *` 已经用
+   `border-radius: var(--mc-radius) !important` 把所有元素拍成直角了。 */
+[data-skin='minecraft'] .status-pill {
+  --status-pill-border-width: var(--mc-border-width);
+  --status-pill-border-color: var(--mc-bevel-light) var(--mc-bevel-dark) var(--mc-bevel-dark)
+    var(--mc-bevel-light);
+  --dot-glow: none;
+  --dot-glow-weak: none;
+}
+
+/* ---- 滚动条：方块滑块，带倒角 ---- */
+[data-skin='minecraft'] ::-webkit-scrollbar-thumb {
+  background: var(--mc-panel-strong);
+  border: 2px solid transparent;
+  border-color: var(--mc-bevel-light) var(--mc-bevel-dark) var(--mc-bevel-dark) var(--mc-bevel-light);
+}
+[data-skin='minecraft'] ::-webkit-scrollbar-thumb:hover {
+  background: var(--mc-accent);
+}
+[data-skin='minecraft'] ::-webkit-scrollbar-track {
+  background: var(--mc-canvas-subtle);
+}
+
+/* ---- 排版：MC 的字重只有「正常」一档，不做细体 ----
+   text-shadow 走 --mc-text-shadow，**按明暗两档分别给值**，不能一档通用：
+   MC 那套 2px 2px 0 硬投影是配深色 HUD 用的（浅字 + 黑影，影在字的暗侧）。
+   浅色档底色是 #c6c6c6 / #d0d0d0 的浅灰，若照样压一层 55% 黑投影，
+   影子会和深灰字的笔画糊在一起 —— 每个字看起来像叠了第二份字形，
+   正是「字体有两个」的观感。所以浅色档直接不加投影。 */
+[data-skin='minecraft'] .display {
+  font-weight: 400;
+  letter-spacing: 0;
+  text-shadow: var(--mc-text-shadow);
+}
+[data-skin='minecraft'] .title,
+[data-skin='minecraft'] .headline {
+  font-weight: 400;
+  letter-spacing: 0;
+  text-shadow: var(--mc-text-shadow);
+}
+
+/* ---- 背景：库存面板灰 + 极淡的方块棋盘 ----
+   棋盘不是贴图，而是两层 45° 线性渐变错位平铺出来的 —— 用来暗示「方块」，
+   幅度压到 4.5% 以内，远看只是平色，凑近才看得出格子。 */
+:root[data-skin='minecraft'] .app-background,
+:root[data-skin='minecraft'][data-theme][data-wallpaper='on'] .app-background {
+  background-color: var(--mc-canvas);
+  background-image: linear-gradient(
+      45deg,
+      var(--mc-grid-a) 25%,
+      transparent 25%,
+      transparent 75%,
+      var(--mc-grid-a) 75%
+    ),
+    linear-gradient(45deg, var(--mc-grid-b) 25%, transparent 25%, transparent 75%, var(--mc-grid-b) 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 4px 4px;
+}
+:root[data-skin='minecraft'][data-theme][data-wallpaper='on'] .app-background::before {
+  display: none;
+}
+
+
+/* ==================================================================== */
+/*  实验性「模糊玻璃」                                                  */
+/*  ------------------------------------------------------------------ */
+/*  还原优化前的重特效背景：三个 90px 模糊的彩色光斑缓慢漂移，配合玻璃     */
+/*  面板的 backdrop-filter。默认关闭，只在「设置 → 实验性功能 → 模糊玻璃」。*/
+/*                                                                    */
+/*  性能：filter: blur(90px) 作用在会做 transform 动画的元素上时，每一帧   */
+/*  都要重算整层模糊（实测只有 ~14fps，且加 will-change 也无效）。因此由    */
+/*  renderer/blob-texture.ts 在启用时把模糊**一次性烘焙成贴图**，元素上     */
+/*  不再有 filter——之后动画只是合成器位移。漂移按 1Hz 步进离散化（每步      */
+/*  ~4px，肉眼无差），把玻璃面板重模糊的频率从 60 次/秒降到 1 次/秒。        */
+/*  未烘焙成功（老环境 / canvas 不可用）时自动回落到上面的 filter 写法。    */
+/*                                                                    */
+/*  剩余开销（实测，且 app.ts 里 disableHardwareAcceleration + disable-gpu */
+/*  让所有人都在软件渲染下跑）：滚动设置页时每帧 ~63~77ms。拆开看，磨砂     */
+/*  遮罩 .app-background::after 单独占 ~23ms，10 张卡片的 backdrop-filter   */
+/*  合计 ~23ms；两者都关掉是 16.7ms（60fps）。                             */
+/*  关键结论：成本来自「存在 backdrop-filter 的元素」本身，**与模糊半径无关** */
+/*  （blur(36px)→blur(1px) 只快 7%，把遮罩的 blur 去掉也几乎不变，只要那个  */
+/*  元素还在就要付这份固定开销）。因此没有「调小半径换性能」的余地。          */
+/*  另外这些都试过、且都没有收益（部分更慢），不要再重复：                  */
+/*    will-change: backdrop-filter / contain: paint / isolation、           */
+/*    给 .app-background 加 filter 或 opacity 建 backdrop root、            */
+/*    滚动层 will-change: transform 或 contain: paint、                    */
+/*    卡片 will-change: transform / translateZ(0) / backface-visibility。   */
+/*  想再快只能二选一：减少 backdrop-filter 元素（改观感），或打开硬件加速    */
+/*  （改内存占用）。                                                       */
+/* ==================================================================== */
+:root[data-frosted='on'] {
+  --surface-material: glass;
+  /* 磨砂质感：模糊保留，但把饱和度从 180% 降到 140%——否则高饱和背景透过玻璃后
+     反而更艳，看起来就像「一块彩色透明板」而不是毛玻璃。 */
+  --surface-blur: blur(36px) saturate(140%);
+
+  /* 磨砂遮罩：整窗压一层奶白/墨色薄雾 + 轻微模糊。
+     光斑本身已是 90px 柔光，单靠面板的 backdrop-filter 再模糊 36px 几乎看不出差别，
+     面板就会显得像「只上了色的透明板」。在背景上补这一层，毛玻璃的质感才成立。 */
+  --frost-veil: rgba(255, 255, 255, 0.36);
+  --frost-veil-blur: blur(18px) saturate(115%);
+
+  /* 光斑配色：CSS 渐变与「烘焙贴图」共用这一份，避免两处写死。
+     c0/c1 = 两段颜色，s0/s1 = 对应停靠点（百分比）。 */
+  --blob-1-c0: #4f7cff;
+  --blob-1-c1: #7a5cff;
+  --blob-1-s0: 60%;
+  --blob-1-s1: 72%;
+  --blob-2-c0: #ff5c8a;
+  --blob-2-c1: #c84dff;
+  --blob-2-s0: 60%;
+  --blob-2-s1: 74%;
+  --blob-3-c0: #2fd0c0;
+  --blob-3-c1: #2f7bff;
+  --blob-3-s0: 62%;
+  --blob-3-s1: 76%;
+}
+
+/* 背景预设的光斑配色 */
+:root[data-frosted='on'][data-bg='sunset'] {
+  --blob-1-c0: #ff9f45;
+  --blob-1-c1: #ff375f;
+  --blob-2-c0: #ffd23f;
+  --blob-2-c1: #ff7a00;
+  --blob-3-c0: #ff5c8a;
+  --blob-3-c1: #a855f7;
+}
+:root[data-frosted='on'][data-bg='forest'] {
+  --blob-1-c0: #34d399;
+  --blob-1-c1: #0ea5e9;
+  --blob-2-c0: #22c55e;
+  --blob-2-c1: #14b8a6;
+  --blob-3-c0: #84cc16;
+  --blob-3-c1: #10b981;
+}
+:root[data-frosted='on'][data-bg='rose'] {
+  --blob-1-c0: #fb7185;
+  --blob-1-c1: #f43f5e;
+  --blob-2-c0: #ec4899;
+  --blob-2-c1: #d946ef;
+  --blob-3-c0: #f472b6;
+  --blob-3-c1: #a855f7;
+}
+:root[data-frosted='on'][data-bg='mono'] {
+  --blob-1-c0: #64748b;
+  --blob-1-c1: #475569;
+  --blob-2-c0: #94a3b8;
+  --blob-2-c1: #64748b;
+  --blob-3-c0: #cbd5e1;
+  --blob-3-c1: #94a3b8;
+}
+
+/* 整窗磨砂遮罩：叠在光斑之上、面板之下（::before 已被壁纸 scrim 占用）。
+   奶白/墨色薄雾把高饱和背景压下去，再叠一层轻模糊，观感才是「毛玻璃」
+   而不是「一块只带色调的透明板」。 */
+:root[data-frosted='on'] .app-background::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--frost-veil);
+  /* 只写标准属性：手写 -webkit-backdrop-filter 会被构建工具去重后只留前缀版，
+     而前缀版对 var() 不解析，磨砂就静默失效了。 */
+  backdrop-filter: var(--frost-veil-blur);
+}
+:root[data-frosted='on'][data-theme='dark'] {
+  --frost-veil: rgba(12, 14, 22, 0.44);
+}
+
+/* 面板的磨砂强度跟随上面的降饱和设定（默认 .glass 是 180%，仅磨砂档改这里） */
+:root[data-frosted='on'] .glass {
+  backdrop-filter: blur(36px) saturate(140%);
+}
+:root[data-frosted='on'] .glass-strong {
+  backdrop-filter: blur(48px) saturate(150%);
+}
+:root[data-frosted='on'] .glass-soft {
+  backdrop-filter: blur(24px) saturate(130%);
+}
+
+:root[data-frosted='on'] .app-background .blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.55;
+  will-change: transform;
+}
+
+:root[data-frosted='on'][data-theme='dark'] .app-background .blob {
+  opacity: 0.4;
+}
+
+/* 漂移：默认（未烘焙）用 ease-in-out 连续动画 */
+:root[data-frosted='on'] .blob-1 {
+  width: 52vw;
+  height: 52vw;
+  left: -14vw;
+  top: -16vw;
+  background: radial-gradient(
+    circle,
+    var(--blob-1-c0) 0%,
+    var(--blob-1-c1) var(--blob-1-s0),
+    transparent var(--blob-1-s1)
+  );
+  animation: drift1 26s ease-in-out infinite alternate;
+}
+:root[data-frosted='on'] .blob-2 {
+  width: 44vw;
+  height: 44vw;
+  right: -12vw;
+  top: -8vw;
+  background: radial-gradient(
+    circle,
+    var(--blob-2-c0) 0%,
+    var(--blob-2-c1) var(--blob-2-s0),
+    transparent var(--blob-2-s1)
+  );
+  animation: drift2 32s ease-in-out infinite alternate;
+}
+:root[data-frosted='on'] .blob-3 {
+  width: 40vw;
+  height: 40vw;
+  left: 24vw;
+  bottom: -20vw;
+  background: radial-gradient(
+    circle,
+    var(--blob-3-c0) 0%,
+    var(--blob-3-c1) var(--blob-3-s0),
+    transparent var(--blob-3-s1)
+  );
+  animation: drift3 38s ease-in-out infinite alternate;
+}
+
+/* --- 烘焙档：模糊已在贴图里，元素上不再有 filter --- */:root[data-frosted='on'][data-blob-baked='on'] .app-background .blob {
+  filter: none;
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+/* 步进 1Hz：26s/32s/38s → 26/32/38 步。
+   光斑是缓慢漂移的柔光团，1Hz 下每步位移仅约 4~5px，肉眼无感；
+   而玻璃面板的 backdrop 重模糊次数从 60 次/秒降到 1 次/秒（实测 59.9fps）。 */
+:root[data-frosted='on'][data-blob-baked='on'] .blob-1 {
+  background-image: var(--blob-1-img);
+  animation: drift1 26s steps(26, end) infinite alternate;
+}
+:root[data-frosted='on'][data-blob-baked='on'] .blob-2 {
+  background-image: var(--blob-2-img);
+  animation: drift2 32s steps(32, end) infinite alternate;
+}
+:root[data-frosted='on'][data-blob-baked='on'] .blob-3 {
+  background-image: var(--blob-3-img);
+  animation: drift3 38s steps(38, end) infinite alternate;
+}
+
+/* 照片壁纸下光斑收淡，避免糊掉画面 */
+:root[data-frosted='on'][data-theme][data-wallpaper='on'] .app-background .blob {
+  opacity: 0.16;
+}
+
+@keyframes drift1 {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(10vw, 8vh, 0) scale(1.18);
+  }
+}
+@keyframes drift2 {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.12);
+  }
+  to {
+    transform: translate3d(-8vw, 12vh, 0) scale(0.96);
+  }
+}
+@keyframes drift3 {
+  from {
+    transform: translate3d(0, 0, 0) scale(0.98);
+  }
+  to {
+    transform: translate3d(-6vw, -10vh, 0) scale(1.16);
+  }
+}
+
+/* 极简模式与「减少动态效果」下不显示 / 不移动光斑 */
+[data-mode='minimal'] .app-background .blob {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-background .blob {
+    animation: none !important;
+  }
+}
+[data-reduced-motion='true'] .app-background .blob {
+  animation: none !important;
+}
+
+/* ------------------------------------------------------------------ */
+/*  不支持 backdrop-filter 时的整体降级（实色半透明）                    */
+/*                                                                     */
+/*  Liquid Glass 的观感完全建立在「背景模糊 + 折射」上。老浏览器 / 关闭   */
+/*  硬件加速 / 被策略禁用时，玻璃会退化成「一层几乎看不见的白雾」，       */
+/*  文字直接压在花哨背景上，可读性会崩。                                 */
+/*  这里把三档表面换成接近实色的半透明底：牺牲通透，保住可读性。          */
+/*                                                                     */
+/*  用 !important 是为了压过皮肤段里那些特异性更高的双背景镜边规则——      */
+/*  它们会把 background 重写成渐变，普通优先级盖不住。这个块只在        */
+/*  backdrop-filter 不可用时生效，代价可以接受。                         */
+/* ------------------------------------------------------------------ */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root :is(.glass, .glass-strong, .glass-soft) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  /* 浅色：接近纸面的白 */
+  :root :is(.glass, .glass-strong, .glass-soft),
+  :root[data-theme='light'] :is(.glass, .glass-strong, .glass-soft) {
+    background: rgba(248, 249, 252, 0.96) !important;
+    border-color: rgba(15, 23, 42, 0.1) !important;
+    box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.35) !important;
+  }
+  /* 深色：烟灰实底 */
+  :root[data-theme='dark'] :is(.glass, .glass-strong, .glass-soft) {
+    background: rgba(26, 27, 34, 0.96) !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.6) !important;
+  }
+  /* 控件同样退回实色，否则会在实色面板上「消失」 */
+  :root :is(.btn-secondary, .chip, .mica) {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  :root[data-theme='light'] :is(.btn-secondary, .chip, .mica) {
+    background: rgba(255, 255, 255, 0.9) !important;
+    border: 1px solid rgba(15, 23, 42, 0.12) !important;
+  }
+  :root[data-theme='dark'] :is(.btn-secondary, .chip, .mica) {
+    background: rgba(255, 255, 255, 0.1) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  提高对比度（系统「增强对比度」/ 无障碍设置）                          */
+/*                                                                     */
+/*  iOS 26 在 beta 3 后给液态玻璃加了「高对比模式」：给玻璃气泡描一圈更  */
+/*  实的边框，让它在明亮壁纸上也有轮廓。Web 侧对应 prefers-contrast。    */
+/*  只加描边与填充，不改布局。                                          */
+/* ------------------------------------------------------------------ */
+@media (prefers-contrast: more) {
+  :root :is(.glass, .glass-strong, .glass-soft) {
+    --lg-rim-low: rgba(255, 255, 255, 0.32);
+    --lg-rim-side: rgba(255, 255, 255, 0.6);
+    --glass-border: rgba(15, 23, 42, 0.42);
+    border-color: rgba(15, 23, 42, 0.42) !important;
+  }
+  :root[data-theme='dark'] :is(.glass, .glass-strong, .glass-soft) {
+    --glass-border: rgba(255, 255, 255, 0.45);
+    border-color: rgba(255, 255, 255, 0.45) !important;
+  }
+  /* 文字也拉满，玻璃上的半透明字在高对比下最难读 */
+  :root {
+    --text-secondary: rgba(0, 0, 0, 0.82);
+    --text-tertiary: rgba(0, 0, 0, 0.66);
+  }
+  :root[data-theme='dark'] {
+    --text-secondary: rgba(255, 255, 255, 0.88);
+    --text-tertiary: rgba(255, 255, 255, 0.72);
+  }
+  :root :is(.btn-secondary, .chip, .mica, .input) {
+    border-color: rgba(15, 23, 42, 0.34) !important;
+  }
+  :root[data-theme='dark'] :is(.btn-secondary, .chip, .mica, .input) {
+    border-color: rgba(255, 255, 255, 0.34) !important;
+  }
+}
+
+/* ==================================================================== */
+/*  液态玻璃 · iOS 26「Liquid Glass」对齐细调                            */
+/* ==================================================================== */
+/*                                                                      */
+/*  先说边界：Apple 的 HIG 只给**原则**（通透、颜色由背后内容决定、      */
+/*  镜面高光、边缘透镜、随内容自适应），**从公布数值**（模糊半径、不透明  */
+/*  度百分比都没有）；而 Liquid Glass 是实时 GPU 折射，CSS 只能近似。    */
+/*  所以下面是对照实机观感做的**工程取值**，不是官方参数，也不要当成     */
+/*  「完全一致」——真正无法用 CSS 复现的是实时折射与逐像素光照。          */
+/*                                                                      */
+/*  这一整段集中在此处覆盖上面的皮肤取值，避免以后改数值时到处找。        */
+/* ==================================================================== */
+
+[data-skin='mac'] {
+  /*
+   * 控件圆角比全局更圆：iOS 26 的按钮 / 输入框圆角明显大于 12px，
+   * 但没到药丸（999px 只留给分段控件与开关）。14px 对 36–38px 高的控件
+   * 约为 0.37 的圆角比，观感接近 iOS 的「圆润但仍有直边」。
+   */
+  --radius-control: 14px;
+  /*
+   * 悬停提亮更明显：iOS 26 的控件在指针进入时有可感知的「浮起」，
+   * 1.02 太弱几乎看不出。
+   */
+  --control-hover-brightness: 1.06;
+  /*
+   * 弹簧手感缓动（Apple 弹簧参数的 Web 映射，见 WWDC 流体交互规范）：
+   *   - standard：临界阻尼（damping 1.0），响应约 0.4s —— 无弹跳、趋近干脆，
+   *     用于普通控件的状态过渡（hover / press / 焦点）；
+   *   - momentum：阻尼 0.8、响应约 0.3s —— 释放时允许轻微过冲，
+   *     只用于带速度感的位移（开关滑块、分段选珠的回弹）。
+   * 与全局 ease 固定时长相比，standard 起步更快、收尾更柔，
+   * 更接近「物体趋近目标」而非「插值到目标」。
+   */
+  --lg-ease-standard: cubic-bezier(0.25, 1, 0.5, 1);
+  --lg-ease-momentum: cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+
+/*
+ * 控件填充从「近乎实心白」退一档。
+ *
+ * 0.72 观感偏「白板」；iOS 26 的控件是**厚玻璃**：能透出一点背后内容，
+ * 但靠镜边（--lg-rim-*）与内高光把轮廓钉住。0.64 在保住文字对比的前提下
+ * 让材质重新读成玻璃。（历史上曾用 0.20 被反馈「太透、发灰不好看」，
+ * 所以这里不做激进削减。）
+ */
+[data-skin='mac']:not([data-mode='minimal']) .btn-secondary,
+[data-skin='mac']:not([data-mode='minimal']) .chip,
+[data-skin='mac']:not([data-mode='minimal']) .mica {
+  --lg-ctl-fill: rgba(255, 255, 255, 0.64);
+}
+[data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) .btn-secondary,
+[data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) .chip,
+[data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) .mica {
+  --lg-ctl-fill: rgba(255, 255, 255, 0.16);
+}
+/* 侧栏等更亮的面板内再压一档，否则控件比面板还亮、读成一片白。 */
+[data-skin='mac']:not([data-mode='minimal']) .glass-strong :is(.btn-secondary, .chip, .mica) {
+  --lg-ctl-fill: rgba(255, 255, 255, 0.56);
+}
+[data-skin='mac'][data-theme='dark']:not([data-mode='minimal']) .glass-strong :is(.btn-secondary, .chip, .mica) {
+  --lg-ctl-fill: rgba(255, 255, 255, 0.12);
+}
+
+/*
+ * 按压缩放之外再压一点亮度：iOS 26 按下去是「略微缩小 + 变暗」，
+ * 只缩放的话在小控件上几乎看不出反馈。
+ */
+[data-skin='mac'] .btn:active:not(:disabled) {
+  filter: brightness(0.97);
+}
+
+/*
+ * 控件状态过渡换用弹簧手感缓动（令牌见上方 [data-skin='mac'] 定义）：
+ * 全局 .btn 是 ease 固定时长，起步慢、收尾顿；液态玻璃的 hover「浮起」与
+ * press 回弹应该用临界阻尼弹簧曲线（起步快、收尾柔、无弹跳）。
+ * 只改 timing-function 与 transform 时长（压下去的位移要更快、更跟手），
+ * 其余时长不动，避免拖慢表单类控件的连击手感。
+ * （.chip / .mica / .input 未定义 transition，无需覆盖。）
+ */
+[data-skin='mac'] .btn {
+  transition:
+    transform 120ms var(--lg-ease-standard),
+    background 160ms var(--lg-ease-standard),
+    opacity 160ms ease,
+    box-shadow 160ms var(--lg-ease-standard),
+    filter 120ms var(--lg-ease-standard);
+}
+
+/*
+ * 减弱动效（WWDC 无障碍要求）：系统开「减少动态效果」或应用内设置打开时，
+ * 把玻璃控件的状态过渡压到近零时长（保留即时状态切换，去掉动画过程）。
+ * JS 侧的弹簧位移由 MotionConfig reducedMotion 统一降级为 crossfade，
+ * 这里补齐 CSS 侧的 hover / press / 焦点过渡——两条路径都要可达。
+ * 用时长而非 transition: none，避免状态本身的即时性丢失。
+ */
+@media (prefers-reduced-motion: reduce) {
+  [data-skin='mac'] :is(.btn, .chip, .mica, .input, button[role='switch'], .mica-well .mica) {
+    transition-duration: 1ms !important;
+  }
+}
+[data-reduced-motion='true'][data-skin='mac']
+  :is(.btn, .chip, .mica, .input, button[role='switch'], .mica-well .mica) {
+  transition-duration: 1ms !important;
+}
+
+/*
+ * 浮层阴影补一层更大的柔影：iOS 26 的投影散得很开、边缘几乎看不见，
+ * 只有接触影 + 中层影时，卡片读起来还是「贴着的纸」。
+ */
+[data-skin='mac'] .glass {
+  --glass-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.12), 0 12px 28px -14px rgba(15, 23, 42, 0.4),
+    0 32px 64px -32px rgba(15, 23, 42, 0.28);
+}
+[data-skin='mac'][data-theme='dark'] .glass {
+  --glass-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 28px -14px rgba(0, 0, 0, 0.55),
+    0 32px 64px -32px rgba(0, 0, 0, 0.45);
+}
+
+/* PCL2主题：参考上游 48px 蓝标题栏、小圆角描边按钮与白色卡片。
+   独立作用域保证退出主题后恢复原皮肤；不改业务事件。 */
+[data-skin='pcl2'] {
+  --radius-control: 3px;
+  --radius-card: 6px;
+  --radius-full: 3px;
+  --surface-material: solid;
+  --surface-blur: none;
+  --surface-border-width: 1px;
+  --fill-primary: #087cf5;
+  --fill-primary-hover: #086cdb;
+  --fill-secondary: #edf5fb;
+  --fill-secondary-hover: #dfedf8;
+  --text-primary: #263b4b;
+  --text-secondary: #526979;
+  --text-tertiary: #6d7e8b;
+  --glass-bg: #ffffff;
+  --glass-bg-strong: #ffffff;
+  --glass-bg-soft: #f2f7fb;
+  --glass-border: #dce7ef;
+  --glass-highlight: transparent;
+  --surface-shade: none;
+  --surface-shade-inset: none;
+  --glass-shadow: 0 2px 7px #1b456318;
+  --glass-shadow-control: none;
+  --glass-shadow-well: none;
+  --control-raised-blur: none;
+  --control-well-blur: none;
+  --divider: #dce7ef;
+  --chip-bg: #e8f2fa;
+  --surface-flat: #ffffff;
+  --bg-flat: #d5e5f5;
+  --winbtn-radius: 3px;
+  --winbtn-hover-bg: #ffffff28;
+  --winbtn-hover-fg: #ffffff;
+  --status-pill-bg: #ffffff20;
+  --status-pill-fg: #ffffff;
+  --status-pill-radius: 3px;
+  --status-pill-shadow: none;
+  --pcl-title: #106dcc;
+}
+[data-skin='pcl2'][data-theme='dark'] {
+  --text-primary: #e0edf7;
+  --text-secondary: #b0c5d6;
+  --text-tertiary: #8fa8bc;
+  --glass-bg: #203343;
+  --glass-bg-strong: #253c4e;
+  --glass-bg-soft: #192d3e;
+  --glass-border: #395369;
+  --glass-shadow: 0 2px 7px #00000030;
+  --fill-primary: #66b5f2;
+  --fill-primary-hover: #82c6fa;
+  --fill-secondary: #2a455b;
+  --fill-secondary-hover: #34566f;
+  --divider: #395369;
+  --chip-bg: #2a455b;
+  --surface-flat: #203343;
+  --bg-flat: #152736;
+  --pcl-title: #125484;
+}
+[data-skin='pcl2'] .app-background {
+  background: linear-gradient(110deg, var(--bg-flat), color-mix(in srgb, var(--bg-flat) 82%, #bce9ee));
+}
+[data-skin='pcl2'] .app-sidebar {
+  padding: 12px 0;
+  gap: 12px;
+  background: var(--glass-bg);
+  border-inline-end: 1px solid var(--divider);
+}
+[data-skin='pcl2'] .app-sidebar > nav {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0 8px;
+}
+[data-skin='pcl2'] .app-sidebar nav button {
+  min-height: 38px;
+  padding: 8px 12px;
+  border-radius: 3px;
+}
+[data-skin='pcl2'] .app-sidebar nav button[aria-current='page'] {
+  color: var(--fill-primary) !important;
+}
+[data-skin='pcl2'] .app-sidebar nav button[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--fill-primary);
+}
+[data-skin='pcl2'] .app-sidebar > button {
+  margin: 0 10px;
+  border: 0;
+  box-shadow: none;
+  background: var(--glass-bg);
+}
+[data-skin='pcl2'] .app-topnav > nav {
+  background: var(--pcl-title);
+  border: 0;
+  color: white;
+}
+[data-skin='pcl2'] .app-topnav nav button { color: white !important; }
+[data-skin='pcl2'] .app-topnav nav button[aria-current='page'] {
+  color: var(--fill-primary) !important;
+  background: var(--glass-bg);
+  border-radius: 20px;
+}
+[data-skin='pcl2'] .app-topnav nav button[aria-current='page'] > .mica { background: transparent; }
+[data-skin='pcl2'] .launch-home { gap: 18px; }
+[data-skin='pcl2'] .launch-home > .launch-grid { min-height: 0; }
+[data-skin='pcl2'] .launch-grid > .launch-controls { border-radius: 0; box-shadow: none; }
+[data-skin='pcl2'] .launch-grid .launch-model {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+[data-skin='pcl2'] .cursor-glow { display: none; }
+[data-skin='pcl2'] .titlebar-drag {
+  background: var(--pcl-title);
+  color: white;
+  padding-inline: 18px 10px;
+  box-shadow: 0 1px 4px #12395422;
+}
+[data-skin='pcl2'] .titlebar-drag .winbtn { color: white; }
+[data-skin='pcl2'] :is(.glass, .glass-strong, .glass-soft) {
+  border-radius: 6px;
+  background-image: none;
+  backdrop-filter: none;
+}
+[data-skin='pcl2'] :is(.mica, .mica-well) {
+  border-radius: 3px;
+  background: var(--fill-secondary);
+  background-image: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+[data-skin='pcl2'] .glass::before { display: none; }
+[data-skin='pcl2'] .btn {
+  border: 1px solid var(--fill-primary);
+  border-radius: 3px;
+  font-size: 13px;
+  font-weight: 400;
+  box-shadow: none;
+}
+[data-skin='pcl2'] .btn-secondary { color: var(--fill-primary); background: var(--glass-bg); }
+[data-skin='pcl2'] .btn-secondary:hover:not(:disabled) { background: var(--fill-secondary); }
+[data-skin='pcl2'] .btn-primary { color: var(--glass-bg); }
+[data-skin='pcl2'] .btn-danger { border-color: var(--fill-danger); }
+[data-skin='pcl2'] .input {
+  border: 1px solid var(--glass-border);
+  border-radius: 3px;
+  background: var(--glass-bg);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+[data-skin='pcl2'] .input:focus { border-color: var(--fill-primary); }
+[data-skin='pcl2'] :is(.chip, .select-seamless) { border-radius: 3px; }
+[data-skin='pcl2'] .display { font-size: 23px; font-weight: 400; letter-spacing: 0; }
+[data-skin='pcl2'] .title { font-size: 18px; font-weight: 500; }
+[data-skin='pcl2'] .headline { font-size: 14px; font-weight: 500; }
+[data-skin='pcl2'] .app-topnav { padding: 0; }
+[data-skin='pcl2'] .app-topnav > nav {
+  border-radius: 0;
+  border-width: 0 0 1px;
+  padding: 5px 12px;
+  box-shadow: none;
+}
+[data-skin='pcl2'] .app-topnav button { border-radius: 3px; }
+[data-skin='pcl2'] .launch-controls {
+  padding: 22px;
+  gap: 20px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+[data-skin='pcl2'] .launch-controls > .glass-soft { border-radius: 3px; }
+[data-skin='pcl2'] .launch-controls > .mt-auto .btn-primary {
+  min-height: 54px;
+  color: var(--fill-primary);
+  background: var(--glass-bg);
+}
+[data-skin='pcl2'] .launch-controls > .mt-auto .btn-primary:hover:not(:disabled) {
+  background: var(--fill-secondary);
+}
+[data-skin='pcl2'] .launch-controls .select-seamless {
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+}
+@media (min-width: 900px) {
+  [data-skin='pcl2'] .launch-home > .launch-grid {
+    grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+@media (max-width: 899px) {
+  [data-skin='pcl2'] .launch-home > .launch-grid { overflow-y: auto; }
+  [data-skin='pcl2'] .launch-controls { padding: 18px; gap: 16px; }
+}
+/* 窄启动面板分两行展示版本摘要与操作，避免按钮文字被挤成竖排。 */
+[data-skin='pcl2'] .launch-version-row {
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+[data-skin='pcl2'] .launch-version-summary {
+  flex: 1 1 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+[data-skin='pcl2'] .launch-version-actions { width: 100%; min-width: 0; }
+[data-skin='pcl2'] .launch-version-picker { flex: 1 1 0; min-width: 0; }
+[data-skin='pcl2'] .launch-version-trigger { width: 100%; min-width: 0; }
+[data-skin='pcl2'] .launch-version-trigger svg { flex-shrink: 0; }
+[data-skin='pcl2'] .launch-version-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-skin='pcl2'] .launch-version-actions > .btn { flex-shrink: 0; white-space: nowrap; }
+[data-skin='pcl2'] :is(button, input, [role='slider']):focus-visible {
+  outline: 2px solid var(--fill-primary);
+  outline-offset: 3px;
+}
+[data-skin='pcl2'] ::-webkit-scrollbar { width: 6px; height: 6px; }
+[data-skin='pcl2'] ::-webkit-scrollbar-thumb { background: #7e9bb477; border-radius: 3px; }
+@media (min-width: 1024px) {
+  [data-skin='pcl2'] .launch-grid { grid-template-columns: minmax(350px, 0.85fr) minmax(0, 1.4fr); }
+  [data-skin='pcl2'] .launch-controls:only-child { grid-column: 1 / -1; max-width: 640px; width: 100%; }
+}
+
+/* 移动日志原生模态层：独立命名空间、安全区与触控尺寸，不引入动效。 */
+.hc-mobile-debug {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #f3f5fa;
+  background: #0b0d14;
+  overflow: hidden;
+  color-scheme: dark;
+  overscroll-behavior: contain;
+}
+.hc-mobile-debug[open] { display: flex; flex-direction: column; }
+.hc-mobile-debug::backdrop { background: #0b0d14; }
+.hc-mobile-debug__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) 8px calc(12px + env(safe-area-inset-left, 0px));
+  border-bottom: 1px solid #ffffff24;
+}
+.hc-mobile-debug__header h1 { margin: 0; font-size: 16px; font-weight: 600; }
+.hc-mobile-debug button {
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+  animation: none;
+  transition: none;
+}
+.hc-mobile-debug__back {
+  padding: 8px 14px;
+  border: 1px solid #ffffff40;
+  border-radius: 10px;
+  color: inherit;
+  background: #ffffff0f;
+}
+.hc-mobile-debug button:active { background: #ffffff24; }
+.hc-mobile-debug button:focus-visible { outline: 2px solid #85c8ff; outline-offset: 2px; }
+.hc-mobile-debug__content { flex: 1 1 0; height: auto; min-height: 0; min-width: 0; }
+.hc-mobile-debug__toolbar {
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  padding-left: calc(16px + env(safe-area-inset-left, 0px));
+  padding-right: calc(16px + env(safe-area-inset-right, 0px));
+}
+.hc-mobile-debug__list {
+  overscroll-behavior: contain;
+  padding-left: calc(16px + env(safe-area-inset-left, 0px));
+  padding-right: calc(16px + env(safe-area-inset-right, 0px));
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.hc-mobile-debug__error, .hc-mobile-debug__notice {
+  padding: 12px 16px;
+  color: #ffb4a9;
+  background: #311c22;
+  font-size: 14px;
+}
+.hc-mobile-debug__error { flex-shrink: 0; }
+.hc-mobile-debug__notice {
+  position: fixed;
+  z-index: 10000;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
+}
+
+/* Tauri 专用 AI HUD：独立桌面页可透明穿透，移动端只在启动器内显示。 */
+body.hc-tauri-ai-hud--page,
+body.hc-tauri-ai-hud--page #root {
+  background: transparent !important;
+  color-scheme: dark;
+}
+.hc-tauri-ai-hud {
+  position: fixed;
+  top: auto;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  left: auto;
+  z-index: 1;
+  width: min(420px, calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  max-height: min(42vh, 300px);
+  overflow: hidden;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  color: #f4f6fa;
+  background: rgba(15, 18, 27, 0.9);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.22);
+  font: 14px/1.45 system-ui, sans-serif;
+  pointer-events: none;
+  user-select: none;
+  overflow-wrap: anywhere;
+}
+.hc-tauri-ai-hud--embedded {
+  z-index: 80;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  bottom: auto;
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  width: auto;
+  max-width: 560px;
+  max-height: 32vh;
+  margin-left: auto;
+  pointer-events: none;
+}
+.hc-tauri-ai-hud__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.hc-tauri-ai-hud__title { font-weight: 650; }
+.hc-tauri-ai-hud__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: rgba(244, 246, 250, 0.72);
+  font-size: 12px;
+}
+.hc-tauri-ai-hud__dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: #8a91a0;
+}
+.hc-tauri-ai-hud[data-status='thinking'] .hc-tauri-ai-hud__dot { background: #78aaff; }
+.hc-tauri-ai-hud[data-status='speaking'] .hc-tauri-ai-hud__dot { background: #55d6a4; }
+.hc-tauri-ai-hud[data-status='listening'] .hc-tauri-ai-hud__dot { background: #e7c36d; }
+.hc-tauri-ai-hud__user,
+.hc-tauri-ai-hud__reply,
+.hc-tauri-ai-hud__scope { margin: 8px 0 0; }
+.hc-tauri-ai-hud__user {
+  color: rgba(244, 246, 250, 0.68);
+  font-size: 12px;
+}
+.hc-tauri-ai-hud__reply {
+  max-height: 8.7em;
+  overflow: auto;
+  white-space: pre-wrap;
+  overscroll-behavior: contain;
+}
+.hc-tauri-ai-hud__scope {
+  color: rgba(244, 246, 250, 0.52);
+  font-size: 11px;
+}
+.hc-tauri-ai-hud, .hc-tauri-ai-hud * {
+  pointer-events: none;
+  animation: none !important;
+  transition: none !important;
+}
+@media (max-width: 480px) {
+  .hc-tauri-ai-hud {
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    left: calc(12px + env(safe-area-inset-left, 0px));
+    width: auto;
+    max-height: 35vh;
+  }
+  .hc-tauri-ai-hud--embedded { max-height: 28vh; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Android / iOS 移动端外壳                                            */
+/* ------------------------------------------------------------------ */
+/* 平台标识由 main.tsx 写在 <html data-platform> 上。
+   移动端没有自定义标题栏、窗口按钮与鼠标指针，导航改由底部横向条承载（见 App.tsx）；
+   这里只负责触摸语义、安全区与可用性收口，不改任何皮肤令牌，避免覆盖各皮肤的材质选择。 */
+
+html[data-platform='android'],
+html[data-platform='ios'] {
+  /* Android WebView 默认会做文本自动放大，会让固定字号的界面比例失真。 */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* 全面屏安全区：Tauri 可能以 edge-to-edge 方式铺满，避免内容压到状态栏 / 手势条。 */
+html[data-platform='android'] #root,
+html[data-platform='ios'] #root {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html[data-platform='android'] body,
+html[data-platform='ios'] body {
+  /* 触摸屏没有 hover，长按弹出系统菜单只会打断操作。 */
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  overflow-x: hidden;
+}
+
+html[data-platform='android'] * ,
+html[data-platform='ios'] * {
+  -webkit-touch-callout: none;
+}
+
+/* 输入类控件仍需可选中 / 可长按粘贴。 */
+html[data-platform='android'] input,
+html[data-platform='android'] textarea,
+html[data-platform='ios'] input,
+html[data-platform='ios'] textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* 底部导航条与悬浮下载球的左右安全区（刘海屏横屏时有用）。 */
+html[data-platform='android'] .app-topnav,
+html[data-platform='ios'] .app-topnav {
+  padding-left: calc(1rem + env(safe-area-inset-left, 0px));
+  padding-right: calc(1rem + env(safe-area-inset-right, 0px));
+}
+
+/* 下载球抬高到底部导航之上，否则会盖住导航项。 */
+html[data-platform='android'] .download-orb,
+html[data-platform='ios'] .download-orb {
+  right: calc(0.75rem + env(safe-area-inset-right, 0px));
+  bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* 手机上横向空间紧张，把桌面端的 20px 内容留白收到 12px。 */
+html[data-platform='android'] main {
+  padding: 0.75rem;
+}
+
+/* 主页启动核对的提示：不弹窗，只让「启动游戏」的图标呼吸。
+   闪烁是唯一的「正在处理 / 待确认」信号，所以幅度要明显但不刺眼。 */
+@keyframes nav-blink {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.nav-blink {
+  animation: nav-blink 1.15s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-blink {
+    animation: none;
+    opacity: 0.7;
+  }
+}

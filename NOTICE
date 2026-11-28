@@ -1,0 +1,30 @@
+HCMCL CE
+Copyright (C) 2026 Hunger Cat and HCMCL CE contributors
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+this program. If not, see <https://www.gnu.org/licenses/>.
+
+-------------------------------------------------------------------------------
+Relicensing statement
+
+HCMCL CE is derived from HungerCat MineCraft Launcher, whose copyright is held
+by the same project owner. The upstream code copied into this repository is
+relicensed under GPL-3.0-or-later by the copyright holder. Files that originate
+from third parties remain under their original licenses; see
+THIRD_PARTY_LICENSES.md.
+
+Bundled runtime assets (EasyTier binaries, Java runtimes, LWJGL / Pojav
+libraries, game metadata) are not authored by this project and keep their own
+licenses. They are not covered by the GPL grant of this repository.
+
+" Minecraft" is a trademark of Mojang Synergies AB. This project is not
+affiliated with or endorsed by Mojang or Microsoft.

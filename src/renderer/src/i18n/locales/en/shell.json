@@ -1,0 +1,20 @@
+{
+  "shell.tokenExpired.title": "Account token expired",
+  "shell.tokenExpired.subtitle": "Could not refresh automatically. Please sign in to this account again.",
+  "shell.tokenExpired.later": "Later",
+  "shell.tokenExpired.goLogin": "Go to sign-in",
+  "shell.update.title": "New version v{n} available",
+  "shell.update.subtitle": "Here is what is new — download and install directly.",
+  "shell.update.later": "Later",
+  "shell.update.goUpdate": "Download & install",
+  "shell.update.done": "Update downloaded.",
+  "shell.update.close": "Close",
+  "shell.update.important": "Important",
+  "shell.win10.fileExplorer": "File Explorer",
+  "shell.win10.instanceManage": "Instance management · {id}",
+  "shell.win10.openOnDoubleClick": "{name} (double-click to open)",
+  "shell.win10.start": "Start",
+  "shell.win10.downloadProgress": "Download progress",
+  "shell.win10.exitLauncher": "Quit launcher",
+  "shell.win10.modeNormal": "Normal mode"
+}
