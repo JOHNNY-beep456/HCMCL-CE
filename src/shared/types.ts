@@ -33,6 +33,8 @@ export interface PluginMarketItem {
 export interface PluginMarketDetail extends PluginMarketItem {
   description?: string
   repository?: string
+  /** 作者（服务端只暴露作者名与头像，不含邮箱）。 */
+  author?: { login: string; avatarUrl?: string }
   latestVersion?: string
   versions: Array<{ version: string; sha256: string; size: number; download: string }>
 }

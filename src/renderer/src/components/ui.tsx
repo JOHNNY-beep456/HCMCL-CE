@@ -85,6 +85,8 @@ const ICON_PATHS: Record<string, ReactNode> = {
   ),
   chevronRight: <path d="M9 6l6 6-6 6" />,
   chevronLeft: <path d="M15 6l-6 6 6 6" />,
+  chevronUp: <path d="M6 15l6-6 6 6" />,
+  chevronDown: <path d="M6 9l6 6 6-6" />,
   moon: <path d="M20 14A8 8 0 1110 4a6.5 6.5 0 0010 10z" />,
   sun: (
     <>

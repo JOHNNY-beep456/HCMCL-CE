@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react'
 import { motion } from 'motion/react'
 import { Icon, Avatar } from './ui'
 import { useApp } from '../store'
@@ -10,12 +11,66 @@ export type PageId = string
 
 export interface NavItem { id: string; label: string; icon: string }
 
+/** 侧栏排序保存在本地：页面 id 数组，未列出的页面按插件贡献的 order 追加在后。 */
+const NAV_ORDER_KEY = 'hcmcl.ce.navOrder'
+const NAV_ORDER_EVENT = 'hcmcl:nav-order'
+
+// `useSyncExternalStore` 要求 getSnapshot 在数据未变时返回同一个引用，
+// 否则 React 会判定快照持续变化而反复渲染；这里缓存解析结果。
+const EMPTY_ORDER: string[] = []
+let navOrderCache: string[] | null = null
+
+function readNavOrder(): string[] {
+  if (navOrderCache) return navOrderCache
+  try {
+    const raw = window.localStorage.getItem(NAV_ORDER_KEY)
+    const value = raw ? JSON.parse(raw) : []
+    navOrderCache = Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
+  } catch { navOrderCache = EMPTY_ORDER }
+  return navOrderCache
+}
+
+/** 保存侧栏顺序并通知所有订阅者（侧栏 / 顶部导航 / Win10 桌面同步刷新）。 */
+export function setNavOrder(ids: string[]): void {
+  try { window.localStorage.setItem(NAV_ORDER_KEY, JSON.stringify(ids)) } catch { /* 私人模式忽略 */ }
+  navOrderCache = [...ids]
+  window.dispatchEvent(new Event(NAV_ORDER_EVENT))
+}
+
+function subscribeNavOrder(callback: () => void): () => void {
+  // 其它窗口改写 localStorage 时 `storage` 事件不会带新值，先失效缓存再通知。
+  const onStorage = (): void => { navOrderCache = null; callback() }
+  window.addEventListener(NAV_ORDER_EVENT, callback)
+  window.addEventListener('storage', onStorage)
+  return () => {
+    window.removeEventListener(NAV_ORDER_EVENT, callback)
+    window.removeEventListener('storage', onStorage)
+  }
+}
+
+function useNavOrder(): string[] {
+  return useSyncExternalStore(subscribeNavOrder, readNavOrder, () => EMPTY_ORDER)
+}
+
+/** 按用户保存的顺序排列；未保存过的条目保持插件贡献的原始顺序。 */
+function applyNavOrder(items: NavItem[], order: string[]): NavItem[] {
+  if (order.length === 0) return items
+  const rank = new Map(order.map((id, index) => [id, index]))
+  return [...items].sort((left, right) => {
+    const a = rank.get(left.id) ?? Number.MAX_SAFE_INTEGER
+    const b = rank.get(right.id) ?? Number.MAX_SAFE_INTEGER
+    return a - b
+  })
+}
+
 /** 侧栏与 Win10 桌面共用：内置/市场插件页面 + 内核插件管理器入口。 */
 export function usePluginNav(): NavItem[] {
   const { pages } = usePlugins()
   const { t } = useApp()
+  const order = useNavOrder()
+  const items: NavItem[] = pages.map((page) => ({ id: page.id, label: t(page.titleKey), icon: page.icon ?? 'cube' }))
   return [
-    ...pages.map((page) => ({ id: page.id, label: t(page.titleKey), icon: page.icon ?? 'cube' })),
+    ...applyNavOrder(items, order),
     { id: '_plugins', label: t('nav.pluginManager'), icon: 'settings' }
   ]
 }

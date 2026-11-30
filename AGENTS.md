@@ -7,11 +7,13 @@
 
 | 项 | 值 |
 | --- | --- |
-| 技术栈 | Tauri v2 + Rust + React/TypeScript；服务端 Node + Fastify + Astro |
+| 技术栈 | Tauri v2 + Rust + React/TypeScript；服务端 PHP 8.1+ + `data.json`（并入 HCMCL） |
 | 当前版本 | 以 `package.json` 为准：`0.1.0-dev1` |
 | 许可证 | GPL-3.0-or-later，见 `LICENSE` / `NOTICE` |
 | 插件模型 | 隔离 HTML/JS（sandbox iframe）+ `window.hcm` 能力桥 |
-| 服务端 | 固定在本仓库 `server/`（即 `HCMCL CE/server`）；不要使用父项目旧 PHP `server/` |
+| 服务端 | 已合并进 HCMCL 原服务端：`server/ce/` 模块 + `server/pages/` 页面（由 `server/index.php` 前端控制器分发）；审核在 `server/admin/`（`/admin`）；投稿页 `/submit` 可直接投稿插件（`api.php?action=ce_submit`） |
+| 开发者身份 | **一律邮箱验证码，不接入 GitHub 等第三方登录**：`POST /api/v1/auth/email` 登录，验证码经原站 `api.php?action=email_send_code`（`purpose=login`）发送；`ce.users` 每行是 `{ id, login(打码邮箱), display_name, email }` |
+| 服务端配置 | 写入父仓库 `server/config.php` 的 `HC_CE_*` 常量；**不使用 `.env`**；数据在 `server/data.json` 的 `ce` 字段 |
 | 首版平台 | Windows / macOS / Linux；Android 延后到 CE 0.2 |
 
 ```bash
@@ -19,7 +21,6 @@ npm ci
 npm run dev:tauri
 npm run typecheck
 npm run build:tauri:web
-npm test --workspace server
 ```
 
 ## 1. 硬性纪律
@@ -37,6 +38,9 @@ npm test --workspace server
 7. **不谎称已验证**。未实机运行的安装、沙箱、市场与三平台产物必须写明「未验证」。
 8. 注释与界面文案用中文；i18n 三语（zh-CN / zh-TW / en）必须齐全。
 9. 只改必要范围，不擅自 `git commit` / `push`，除非用户明确要求。
+10. **导航文案必须走 i18n**：内置插件的 manifest 名称是源码里的中文常量，界面显示要用页面
+    `titleKey`；缺键时 `t()` 会原样返回键名（如 `nav.pluginMarket`），改文案后跑
+    `npm run test:i18n` 确认没有悬空引用。
 
 ## 2. 插件安全红线
 
@@ -61,7 +65,11 @@ CE 使用 `0.1.0-devN`。改版本时同步：
 ## 4. 验证
 
 - Rust：`cargo test --lib plugins`、`cargo test --lib channels_are_exact_and_separated`
-- 前端：`npm run typecheck`、`npm run build:tauri:web`
-- 服务端：`npm test --workspace server`
+- 前端：`npm run typecheck`、`npm run build:tauri:web`、`npm run test:i18n`
+- 侧栏排序：本地键 `hcmcl.ce.navOrder`（页面 id 数组），由 `Sidebar.tsx` 的
+  `usePluginNav` 统一应用；侧栏、顶部导航与 Win10 桌面必须共用这一份顺序。
+- 服务端：不在本仓库；改动 HCMCL 的 `server/ce/` 与 `server/pages/` 时在父仓库根执行
+  `php -l`，并检查首页 CE 区块、`/plugins`、`/docs`、`/developers`、`/submit` 的
+  「投稿 CE 插件」、`/api/v1` 与 `/admin` 的「CE 插件审核」标签页
 - 安全：未授权能力、跨插件资源、票据重放、ZIP 穿越用例必须全过
 - 构建成功不等于真实安装、沙箱或市场端到端已验证
